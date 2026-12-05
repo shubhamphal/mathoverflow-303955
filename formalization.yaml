@@ -1,0 +1,221 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Conjecture on Tilting Modules for an Auslander Algebra (MathOverflow 303955)"
+  description: >-
+    Self-contained Lean 4 resolution of Jan Geuenich's conjecture on the
+    refined enumeration of colored Garside full-twist braid-interval components
+    indexing indecomposable tilting summands of the Auslander algebra of
+    K[x]/(x^n), posed as MathOverflow question 303955 by Tom Copeland on
+    June 29, 2018, accompanied by paper/mathoverflow_303955.tex. Proves that
+    for all 1 <= i <= n the i-avoiding connected-component quotient
+    Component n i of the positive full-twist interval [1, Delta_n^2] in the
+    n-strand positive Artin braid monoid B_n^+ is finite of cardinality
+    binomialEulerian n i = sum_{m=1}^n C(n, m) * A(m, i - 1) (OEIS A046802),
+    develops two-sided cancellativity, left-greedy Garside normal forms, and a
+    confluent parabolic component-minimum bijection on arbitrary twist intervals
+    [1, Delta_n^r], establishes the nonnegative Shin-Zeng derangement and
+    binomial-Eulerian gamma-expansion with symmetry and unimodality, derives
+    the total arrangement sum sum_{k=0}^{n-1} n! / k! (OEIS A000522(n) - 1),
+    single-sum i-term alternating closed form, boundary laws, and positive
+    last-block recurrence, and proves the higher-twist shift law
+    p^{(r+1)}_{n, 1} = sum_{i=1}^n p^{(r)}_{n, i} together with the exact
+    bridge p^{(r)}_{n, i} = b_{n, r+1}(x) to Dehornoy's left-greedy normal
+    sequence tail counts.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CO", "math.RT", "math.GR"]
+  msc2020: ["05A15", "16G10", "20F36", "05A05", "16E30"]
+
+sources:
+  - title: "Conjecture on tilting modules for an Auslander algebra"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_303955.tex"
+    relationship: "other"
+    note: "Original affirmative proof of Geuenich's binomial-Eulerian formula |Component(n, i)| = sum_{m=1}^n C(n, m) * A(m, i - 1) for MathOverflow question 303955, together with the arbitrary-twist parabolic component-minimum bijection on [1, Delta_n^r], nonnegative derangement gamma-expansion and unimodality, total arrangement sum and single-sum alternating formula, positive last-block recurrence, higher-twist shift law, and exact bridge to Dehornoy's left-greedy normal sequence tail counts; formalized in Mathoverflow303955.lean with exposition in paper/mathoverflow_303955.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Conjecture on tilting modules for an Auslander algebra"
+    authors:
+      - "Tom Copeland"
+    type: "forum-post"
+    location: "https://mathoverflow.net/questions/303955"
+    relationship: "background"
+    note: "Source MathOverflow question 303955 (asked June 29, 2018), asking for a proof of Jan Geuenich's conjecture equating the refined tilting-summand and colored full-twist braid-interval component counts p_{n, i} with the binomial-Eulerian coefficients sum_{m=1}^n C(n, m) * A(m, i - 1) (OEIS A046802)."
+    author_endorsement: "not-contacted"
+  - title: "Tilting modules for the Auslander algebra of K[x]/(x^n)"
+    authors:
+      - "Jan Geuenich"
+    type: "paper"
+    location: "https://doi.org/10.1080/00927872.2021.1951748"
+    relationship: "background"
+    note: "Comm. Algebra 50 (2022), no. 1, 82-95 (preprint arXiv:1803.10707, 2018); Theorem 8.10 identifies isomorphism classes of i-th indecomposable tilting summands of the Auslander algebra of K[x]/(x^n) over an algebraically closed field K with the i-avoiding components of [1, Delta_n^2], and Remark 8.12 states the binomial-Eulerian conjecture for p_{n, i}."
+    author_endorsement: "not-contacted"
+  - title: "Combinatorics of normal sequences of braids"
+    authors:
+      - "Patrick Dehornoy"
+    type: "paper"
+    location: "https://doi.org/10.1016/j.jcta.2006.06.004"
+    relationship: "background"
+    note: "J. Combin. Theory Ser. A 114 (2007), no. 3, 389-409; studies the left-greedy normal sequence tail counts b_{n, d}(x), shown in twistComponentCount_eq_dehornoyTailCount to equal p^{(r)}_{n, i} at d = r + 1 whenever leftDescents x = Finset.univ.erase a with a.val + 1 = i, yielding the closed binomial-Eulerian formula for all degree-3 two-part tail counts."
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained formalization over 4 Mathlib imports (2 public
+    imports and 2 implementation imports) of all 29 public definitions,
+    abbreviations, and inductive types and all 17 exported theorems, proving
+    |Component(n, i)| = sum_{m=1}^n C(n, m) * A(m, i - 1) and
+    Nonempty (Component n i equiv Fin (binomialEulerian n i)) for all
+    1 <= i <= n, together with B_n^+ cancellativity, Garside normal-form and
+    parabolic component-minimum bijections on [1, Delta_n^r], gamma-positivity
+    and unimodality, closed forms, last-block recurrence, and higher-twist
+    shift and Dehornoy tail-count laws. The representation-theoretic
+    identification between tilting modules of the Auslander algebra of
+    K[x]/(x^n) and [1, Delta_n^2] is proved in Geuenich (2022, Theorem 8.10)
+    and is outside the scope of the Lean formalization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent kernel and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 303955 (posed by Tom Copeland, June 29, 2018, on Jan Geuenich's conjecture); formalized from first principles without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the proofs and Lean 4 formalization in Mathoverflow303955.lean and prepared paper/mathoverflow_303955.tex."
+
+fidelity:
+  divergences: >-
+    None for the combinatorial braid-interval conjecture. Generator n =
+    Fin (n - 1) encodes the 0-indexed Artin generators sigma_{j+1}, SameBraid n
+    is the equivalence relation generated by far and adjacent positive braid
+    moves, Vertex n is the subtype of positive words right-dividing halfTwist n
+    ++ halfTwist n, Component n i is Quot (edge n i) identifying braid-
+    equivalent words and left multiplication by generators with a.val + 1 != i,
+    eulerian m d counts permutations of Fin m with descentCount sigma = d,
+    binomialEulerian n i = sum_{m in Icc 1 n} n.choose m * eulerian m (i - 1),
+    and dehornoyTailCount n d x counts length-d left-greedy chains ending in x
+    (Dehornoy 2007, Definition 1.8). Geuenich's representation-theoretic
+    bijection between tilting modules of the Auslander algebra of K[x]/(x^n)
+    (over algebraically closed K) and [1, Delta_n^2] (Geuenich 2022, Theorem
+    8.10) is cited as background and not re-formalized.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >-
+    Independently verified under Lean v4.35.0-rc2 with -DwarningAsError=true
+    and the Mathlib standard linter set at default heartbeat and synthesis
+    limits, external axiom audit restricted to [propext, Classical.choice,
+    Quot.sound], leanchecker kernel replay, and lean4export plus comparator
+    checking of all 17 exported theorems between Challenge and Solution.
+
+alignment:
+  statements:
+    - source: "Section 1.2, Theorem 1.1(1) and Section 2.2, Proposition 2.4 (Two-sided cancellativity of B_n^+)"
+      lean: "Mathoverflow303955.braid_cancellative"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "For all positive words u, x, y in Word n, SameBraid n (u ++ x) (u ++ y) implies SameBraid n x y and SameBraid n (x ++ u) (y ++ u) implies SameBraid n x y."
+    - source: "Section 1.2, Theorem 1.1(2) and Section 2.3 (Garside normal-form bijection on [1, Delta_n^r])"
+      lean: "Mathoverflow303955.twistBraid_equiv_greedyChain"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Establishes Nonempty (TwistBraid n r equiv GreedyChain n r) for all n, r >= 0."
+    - source: "Section 1.2, Theorem 1.1(3) and Section 2.3 (Parabolic component-minimum bijection)"
+      lean: "Mathoverflow303955.twistComponent_equiv_filtered"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Establishes Nonempty (TwistComponent n r I equiv FilteredGreedyChain n r I) for all n, r >= 0 and finite forbidden color sets I."
+    - source: "Section 1.2, Theorem 1.1(4) and Section 2.3 (Full-twist normal-pair reduction)"
+      lean: "Mathoverflow303955.component_equiv_normalPair"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Establishes Nonempty (Component n i equiv NormalPair n i) for all n, i >= 0."
+    - source: "Section 1.2, Theorem 1.1(4) and Section 2.3 (Dynkin strand-reversal symmetry)"
+      lean: "Mathoverflow303955.component_symm_equiv"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Establishes Nonempty (Component n i equiv Component n (n - i)) for all 1 <= i < n."
+    - source: "Section 1.2, Theorem 1.3 and Section 3.2 (Nonnegative gamma-expansion)"
+      lean: "Mathoverflow303955.binomEulerianCoeff_gamma_expansion"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Expresses binomEulerianCoeff n i as sum_{j <= min (n / 2) i} binomEulerianGamma n j * Nat.choose (n - 2 * j) (i - j) for all n, i >= 0."
+    - source: "Section 1.2, Theorem 1.3 and Section 3.2 (Symmetry and unimodality of binomEulerianCoeff)"
+      lean: "Mathoverflow303955.binomEulerianCoeff_symm_and_unimodal"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves palindromic symmetry p_{n, i} = p_{n, n - i} on 0 <= i <= n and unimodality of i |-> binomEulerianCoeff n i around floor(n / 2)."
+    - source: "Section 1.2, Theorem 1.2, equation (7), and Section 4.2 (Component cardinality formula)"
+      lean: "Mathoverflow303955.component_card_eq_binomialEulerian"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "For all 1 <= i <= n, proves Nat.card (Component n i) = binomialEulerian n i via last-block peeling on valley-decorated ordered partitions."
+    - source: "Section 1.2, Theorem 1.2 and Section 4.2 (Resolution of Geuenich's conjecture / MathOverflow 303955)"
+      lean: "Mathoverflow303955.mathoverflow_303955"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "For all 1 <= i <= n, proves Nonempty (Component n i equiv Fin (binomialEulerian n i))."
+    - source: "Section 1.2, Theorem 1.4(1), equation (10), and Section 5.1 (Total arrangement identity)"
+      lean: "Mathoverflow303955.sum_component_card_eq_arrangements"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves sum_{i=1}^n Nat.card (Component n i) = arrangementSubOne n = sum_{k=0}^{n-1} n! / k! for all n >= 0."
+    - source: "Section 1.2, Theorem 1.4(2), equation (11), and Section 5.1 (Eulerian and single-sum alternating formulas)"
+      lean: "Mathoverflow303955.eulerian_and_component_alternating"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves the classical Eulerian alternating sum and the single-sum i-term alternating closed form for (Nat.card (Component n i) : Int) for all 2 <= i <= n."
+    - source: "Section 1.2, Theorem 1.4(3) and Section 5.1 (Boundary and second-column formulas)"
+      lean: "Mathoverflow303955.component_card_boundary_and_second"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Evaluates |Component(n, 1)| = 2^n - 1 and |Component(n, n)| = 1 for n >= 1, and |Component(n, n - 1)| = 2^n - 1 and |Component(n, 2)| = 3^n - (n + 2) * 2^{n - 1} for n >= 2."
+    - source: "Section 1.2, Theorem 1.4(4), equation (12), and Section 5.1 (Positive last-block recurrence)"
+      lean: "Mathoverflow303955.binomEulerianCoeff_last_block_recurrence"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves p_{n, i} = C(n, i) + sum_{k=0}^{n-2} C(n, k) sum_{1 <= a <= min(n - k - 1, i)} p_{k, i - a} for all 0 <= i <= n with p_{k, 0} = 1."
+    - source: "Section 1.2, Theorem 1.3 and Section 3.2 (Symmetry and unimodality of component counts)"
+      lean: "Mathoverflow303955.component_card_unimodal"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Transfers palindromic symmetry on 1 <= i < n and unimodality directly to i |-> Nat.card (Component n i)."
+    - source: "Section 1.2, Theorem 1.5(1) and Section 5.2 (Small-twist evaluations and higher-twist symmetry)"
+      lean: "Mathoverflow303955.twistComponentCount_small_and_symm"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves p^{(1)}_{n, i} = C(n, i), p^{(2)}_{n, i} = binomialEulerian n i, p^{(r)}_{n, i} = p^{(r)}_{n, n - i} for 1 <= i < n, and p^{(r)}_{n, n} = 1 for n >= 1."
+    - source: "Section 1.2, Theorem 1.5(2), equation (13), and Section 5.2 (Higher-twist shift law and growth)"
+      lean: "Mathoverflow303955.twistComponentCount_shift_one"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves p^{(r+1)}_{n, 1} = sum_{i=1}^n p^{(r)}_{n, i} for n, r >= 1, p^{(3)}_{n, 1} = sum_{k=0}^{n-1} n! / k! for n >= 1, and p^{(r)}_{n, 1} >= 2^r for n >= 3, r >= 1."
+    - source: "Section 1.2, Theorem 1.5(3), equation (14), and Section 5.2 (Dehornoy left-greedy normal sequence tail bridge)"
+      lean: "Mathoverflow303955.twistComponentCount_eq_dehornoyTailCount"
+      module: "Mathoverflow303955"
+      status: "proved"
+      note: "Proves p^{(r)}_{n, i} = b_{n, r+1}(x) and b_{n, 3}(x) = binomialEulerian n i for all r >= 1, 1 <= i < n, a : Generator n with a.val + 1 = i, and x in S_n with leftDescents x = Finset.univ.erase a."

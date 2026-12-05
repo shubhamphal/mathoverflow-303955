@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow303955.braid_cancellative",
+    "Mathoverflow303955.twistBraid_equiv_greedyChain",
+    "Mathoverflow303955.twistComponent_equiv_filtered",
+    "Mathoverflow303955.component_equiv_normalPair",
+    "Mathoverflow303955.component_symm_equiv",
+    "Mathoverflow303955.binomEulerianCoeff_gamma_expansion",
+    "Mathoverflow303955.binomEulerianCoeff_symm_and_unimodal",
+    "Mathoverflow303955.component_card_eq_binomialEulerian",
+    "Mathoverflow303955.mathoverflow_303955",
+    "Mathoverflow303955.sum_component_card_eq_arrangements",
+    "Mathoverflow303955.eulerian_and_component_alternating",
+    "Mathoverflow303955.component_card_boundary_and_second",
+    "Mathoverflow303955.binomEulerianCoeff_last_block_recurrence",
+    "Mathoverflow303955.component_card_unimodal",
+    "Mathoverflow303955.twistComponentCount_small_and_symm",
+    "Mathoverflow303955.twistComponentCount_shift_one",
+    "Mathoverflow303955.twistComponentCount_eq_dehornoyTailCount"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

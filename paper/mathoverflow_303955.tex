@@ -1,0 +1,764 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\raggedbottom
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\newcommand{\leandecl}[2]{\texttt{#1\#L#2}}
+
+\title[Conjecture on tilting modules for an Auslander algebra]{Conjecture on tilting modules for an Auslander algebra}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05A15, 16G10, 20F36; Secondary 05A05, 16E30}
+\keywords{Auslander algebra, tilting modules, Garside normal form, binomial-Eulerian polynomials}
+
+\begin{document}
+
+\begin{abstract}
+We prove the open conjecture of Jan Geuenich on the refined enumeration of indecomposable tilting summands of the Auslander algebra $\Lambda_n$ of $K[x]/(x^n)$, posed on MathOverflow by Tom Copeland. For integers $1 \le i \le n$, let $\mathrm{Component}(n, i)$ denote the set of connected components obtained from the positive Garside full-twist interval $[1, \Delta_n^2]$ in the $n$-strand positive Artin braid monoid $B_n^+$ by identifying equivalent positive braid words and retaining left-multiplication edges by all Artin generators $\sigma_j$ except $\sigma_i$; by Geuenich's braid-orbit classification over an algebraically closed field $K$, the cardinality $|\mathrm{Component}(n, i)|$ equals the number $p_{n, i}$ of isomorphism classes of indecomposable summands of tilting $\Lambda_n$-modules of projective dimension at most $2$ in the $i$-th standard class. We prove unconditionally that for all $1 \le i \le n$, the set $\mathrm{Component}(n, i)$ is in bijection with a finite set of cardinality $\sum_{m=1}^n \binom{n}{m} A(m, i - 1)$, where $A(m, d)$ is the classical Eulerian number counting permutations of $\{0, \dots, m - 1\}$ with $d$ descents, so that $1 + \sum_{i=1}^n |\mathrm{Component}(n, i)|\, t^i$ is the binomial-Eulerian polynomial $\widetilde{A}_n(t)$. More generally, for every twist exponent $r \ge 0$ and color subset $I \subseteq \{1, \dots, n - 1\}$, we prove from first principles in $B_n^+$ that the $I$-avoiding components of $[1, \Delta_n^r]$ correspond bijectively to length-$r$ left-greedy Garside chains $(u_0, \dots, u_{r-1}) \in S_n^r$ whose initial left descent set avoids $\{1, \dots, n - 1\} \setminus I$. Specializing to $r = 2$ converts $\mathrm{Component}(n, i)$ into valley-decorated ordered partitions counted via a positive binomial Eulerian recurrence derived from a nonnegative-integer derangement $\gamma$-expansion. We also obtain the total arrangement identity $\sum_{i=1}^n |\mathrm{Component}(n, i)| = \sum_{k=0}^{n-1} n!/k!$, a single-sum $i$-term alternating formula, the positive last-block recurrence, explicit $\gamma$-positivity and unimodality, a universal higher-twist shift law $p^{(r+1)}_{n, 1} = \sum_{i=1}^n p^{(r)}_{n, i}$, and an exact bridge to Dehornoy's left-greedy tail counts that evaluates all degree-$3$ two-part tail numbers in closed binomial-Eulerian form. All combinatorial and braid-theoretic definitions and theorems are formally verified in Lean with zero unproven assumptions.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{The problem and representation-theoretic context}
+
+On June 29, 2018, Tom Copeland \cite{Cop18} posed MathOverflow question 303955 (\emph{Conjecture on tilting modules for an Auslander algebra}), asking for a proof of a conjecture of Jan Geuenich \cite{Geu22} connecting tilting theory for the Auslander algebra $\Lambda_n$ of the truncated polynomial ring $R_n = K[x]/(x^n)$ to the binomial-Eulerian triangle (entry A046802 of Sloane \cite{Slo26}, alongside entries A000522 and A000275).
+
+Let $K$ be an algebraically closed field and let $n \ge 1$ be an integer. The ring $R_n = K[x]/(x^n)$ has precisely $n$ isomorphism classes of indecomposable finite-dimensional modules, namely $M_i = K[x]/(x^i)$ for $1 \le i \le n$, so its Auslander algebra $\Lambda_n = \mathrm{End}_{R_n}(\bigoplus_{i=1}^n M_i)^{\mathrm{op}}$ has global dimension at most $2$ (equal to $2$ for $n \ge 2$) and carries a canonical quasi-hereditary structure with $n$ simple modules $S(1), \dots, S(n)$ and standard modules $\Delta(1), \dots, \Delta(n)$. A classical theorem of Br\"ustle, Hille, Ringel, and R\"ohrle \cite{BHRR99} (compare also the support $\tau$-tilting classification of Iyama and Zhang \cite{IZ20}) identifies basic tilting $\Lambda_n$-modules of projective dimension at most $1$ with the elements of the symmetric group $S_n$, viewed as the simple Garside interval $[1, \Delta_n]$ in the $n$-strand positive Artin braid monoid $B_n^+$, and yields $\binom{n}{i}$ isomorphism classes of indecomposable summands in the $i$-th standard class (totaling $2^n - 1$).
+
+In his 2018 preprint and subsequent article \cite{Geu22}, Geuenich classified \emph{all} basic tilting $\Lambda_n$-modules (necessarily of projective dimension at most $\mathrm{gl.dim}\,\Lambda_n \le 2$) by spherical-twist mutation in the bounded derived category $D^b(\Lambda_n)$. Let $B_n^+$ be the positive Artin braid monoid on generators $\sigma_1, \dots, \sigma_{n-1}$ subject to the far commutativity relations $\sigma_a \sigma_b = \sigma_b \sigma_a$ for $|a - b| \ge 2$ and the adjacent braid relations $\sigma_a \sigma_{a+1} \sigma_a = \sigma_{a+1} \sigma_a \sigma_{a+1}$ for $1 \le a \le n - 2$, and let
+\begin{equation}\label{eq:1}
+\Delta_n = (\sigma_1 \dots \sigma_{n-1})(\sigma_1 \dots \sigma_{n-2}) \dots (\sigma_1) \in B_n^+
+\end{equation}
+
+be Garside's fundamental half-twist element \cite{Gar69}. Write $[1, \Delta_n^r]$ for the set of right divisors of $\Delta_n^r$ in $B_n^+$, that is, elements $x \in B_n^+$ for which there exists $z \in B_n^+$ with $z x = \Delta_n^r$. Endow $[1, \Delta_n^r]$ with its left weak Hasse edges $x \to \sigma_j x$ (whenever both lie in $[1, \Delta_n^r]$), labeled by the color $j \in \{1, \dots, n - 1\}$. Geuenich \cite[Theorem~8.10]{Geu22} established a bijection between isomorphism classes of basic tilting $\Lambda_n$-modules and the positive full-twist interval $[1, \Delta_n^2]$ (whose cardinality is counted by the Carlitz-Scoville-Vaughan sequence \cite{CSV76}, studied in the braid setting by Digne and Gobet \cite{DG17}, entry A000275 of \cite{Slo26}), under which for each $1 \le i \le n$ the isomorphism classes of indecomposable tilting summands in the $i$-th orbit correspond bijectively to the connected components of the graph obtained from $[1, \Delta_n^2]$ by removing all edges of color $i$ (for $i = n$, no generator has color $n$, so the entire connected interval $[1, \Delta_n^2]$ collapses to a single component corresponding to the unique projective-injective indecomposable $\Lambda_n$-module). Denoting by $p_{n, i}$ the number of such components and by $p_n = \sum_{i=1}^n p_{n, i}$ the total number of isomorphism classes of indecomposable tilting summands of $\Lambda_n$, Geuenich \cite[Remark~8.12]{Geu22} computed $p_{n, i}$ for $n \le 4$, verified $p_{n, 1} = 2^n - 1$ from the classification of reachable spherical $\Lambda_n$-modules by Hille and Ploog \cite{HP19}, and conjectured that for all $1 \le i \le n$,
+\begin{equation}\label{eq:2}
+p_{n, i} = \sum_{m=1}^n \binom{n}{m} A(m, i - 1), \qquad p_n = \sum_{k=0}^{n-1} \frac{n!}{k!},
+\end{equation}
+
+where $A(m, d)$ is the Eulerian number counting permutations $\pi \in S_m$ with $d$ descents $|\{a \in \{0, \dots, m - 2\} : \pi(a + 1) < \pi(a)\}| = d$. Equivalently, adding the constant term $p_{n, 0} = 1$, the generating polynomial $1 + \sum_{i=1}^n p_{n, i}\, t^i$ equals the \emph{binomial-Eulerian polynomial}
+\begin{equation}\label{eq:3}
+\widetilde{A}_n(t) = 1 + t \sum_{m=1}^n \binom{n}{m} A_m(t), \qquad A_m(t) = \sum_{d=0}^{m-1} A(m, d)\, t^d,
+\end{equation}
+
+introduced by Postnikov, Reiner, and Williams \cite[Section~10.4]{PRW08} as the $h$-polynomial of the stellohedron (the graph associahedron of the $n$-star) and studied extensively by Shareshian and Wachs \cite{SW20} and Athanasiadis \cite{Ath20}.
+
+To state the exact scope of our work with complete precision: the main theorem and our Lean formalization establish the combinatorial braid-interval enumeration \eqref{eq:2} directly for the colored component quotient $\mathrm{Component}(n, i)$ of positive braid words right-dividing $\Delta_n^2$, together with its higher-twist generalization to $[1, \Delta_n^r]$ and full structural theory, unconditionally and from first principles. Combined with Geuenich's representation-theoretic reduction \cite[Theorem~8.10 and Remark~8.12]{Geu22}, this yields the conjectured count of indecomposable tilting summands of $\Lambda_n$ over any algebraically closed field $K$ (the representation-theoretic equivalence between tilting modules of $\Lambda_n$ and $[1, \Delta_n^2]$ is proved in \cite{Geu22} and is not re-formalized here).
+
+\subsection{Main results}
+
+Let $n \ge 0$ be an integer. Using $0$-indexed Artin letters $a \in \{0, \dots, n - 2\}$ for the standard generators $\sigma_{a+1}$, write $\mathrm{Word}(n)$ for the set of finite words over $\{0, \dots, n - 2\}$ and $\equiv$ for the equivalence relation generated by far moves $u [a, b] v \leftrightarrow u [b, a] v$ ($a + 1 < b$) and adjacent moves $u [a, b, a] v \leftrightarrow u [b, a, b] v$ ($a + 1 = b$), so that $B_n^+ = \mathrm{Word}(n)/{\equiv}$. Let $W_{\Delta_n} \in \mathrm{Word}(n)$ denote the explicit half-twist word \eqref{eq:1}, and for each $r \ge 0$ let $W_{\Delta_n}^r$ be its $r$-fold concatenation, with vertex set
+\begin{equation}\label{eq:4}
+\mathrm{TwistVertex}(n, r) = \bigl\{x \in \mathrm{Word}(n) : \exists z \in \mathrm{Word}(n),\ z x \equiv W_{\Delta_n}^r\bigr\}
+\end{equation}
+
+and braid interval $\mathrm{TwistBraid}(n, r) = \mathrm{TwistVertex}(n, r)/{\equiv}$. For any forbidden color subset $I \subseteq \mathbb{N}$, define the elementary relation $\mathrm{setEdge}(n, r, I)$ on $\mathrm{TwistVertex}(n, r)$ by declaring $(x, y) \in \mathrm{setEdge}(n, r, I)$ if either $x \equiv y$ or there exists $a \in \{0, \dots, n - 2\}$ with $a + 1 \notin I$ and $a x \equiv y$, and let $\mathrm{TwistComponent}(n, r, I)$ be the quotient of $\mathrm{TwistVertex}(n, r)$ by the equivalence relation generated by $\mathrm{setEdge}(n, r, I)$. Set $p^{(r)}_{n, i} = |\mathrm{TwistComponent}(n, r, \{i\})|$. When $r = 2$ and $I = \{i\}$, this is the colored full-twist quotient $\mathrm{Component}(n, i)$ on $\mathrm{Vertex}(n) = \mathrm{TwistVertex}(n, 2)$.
+
+For a permutation $u \in S_n$ (acting on $\{0, \dots, n - 1\}$), define its right and left descent sets as subsets of $\{0, \dots, n - 2\}$ by
+\begin{equation}\label{eq:5}
+D_R(u) = \bigl\{a : u(a + 1) < u(a)\bigr\}, \qquad D_L(u) = \bigl\{a : u^{-1}(a + 1) < u^{-1}(a)\bigr\} = D_R(u^{-1}).
+\end{equation}
+
+A tuple $(u_0, \dots, u_{r-1}) \in S_n^r$ is a \emph{left-greedy chain} (forming $\mathrm{GreedyChain}(n, r)$) if $D_L(u_{t+1}) \subseteq D_R(u_t)$ for every $0 \le t < r - 1$. For $I \subseteq \mathbb{N}$, write $\mathrm{FilteredGreedyChain}(n, r, I)$ for the subset of tuples $(u_0, \dots, u_{r-1}) \in \mathrm{GreedyChain}(n, r)$ such that (when $r > 0$) every $a \in D_L(u_0)$ satisfies $a + 1 \in I$. At $r = 2$ and $I = \{i\}$, this is the set
+\begin{equation}\label{eq:6}
+\mathrm{NormalPair}(n, i) = \bigl\{(u, v) \in S_n \times S_n : (\forall a \in D_L(u),\ a + 1 = i) \text{ and } D_L(v) \subseteq D_R(u)\bigr\}.
+\end{equation}
+
+Our first theorem develops cancellativity, the left-greedy Garside normal form, and a universal parabolic minimum selector for $[1, \Delta_n^r]$ across all $(n, r, I)$.
+
+\begin{theorem}[{Cancellativity, Garside normal form, and parabolic component minima}]\label{the:1.1}
+Let $n, r \ge 0$ be integers and let $I \subseteq \mathbb{N}$ be finite.
+\begin{enumerate}
+\item The positive braid monoid $B_n^+$ is both left-cancellative and right-cancellative: for all $u, x, y \in \mathrm{Word}(n)$, either $u x \equiv u y$ or $x u \equiv y u$ implies $x \equiv y$.
+\item There is a bijection $\mathrm{TwistBraid}(n, r) \simeq \mathrm{GreedyChain}(n, r)$.
+\item Every $\mathrm{setEdge}(n, r, I)$-component contains a unique braid whose left-divisor set avoids every generator $\sigma_{a+1}$ with $a + 1 \notin I$, inducing a bijection
+\[\mathrm{TwistComponent}(n, r, I) \simeq \mathrm{FilteredGreedyChain}(n, r, I).\]
+\item In particular, $\mathrm{Component}(n, i) \simeq \mathrm{NormalPair}(n, i)$ for all $n, i \ge 0$, and conjugation by the half-twist $\Delta_n$ induces a strand-reversal bijection $\mathrm{Component}(n, i) \simeq \mathrm{Component}(n, n - i)$ for all $1 \le i < n$.
+\end{enumerate}
+\end{theorem}
+
+Our main theorem resolves Geuenich's conjecture \cite[Remark~8.12]{Geu22} and Copeland's problem \cite{Cop18} for all $1 \le i \le n$.
+
+\begin{theorem}[{Resolution of Geuenich's conjecture}]\label{the:1.2}
+For all integers $n$ and $i$ with $1 \le i \le n$,
+\begin{equation}\label{eq:7}
+\bigl|\mathrm{Component}(n, i)\bigr| = \sum_{m=1}^n \binom{n}{m} A(m, i - 1),
+\end{equation}
+and consequently there is a bijection $\mathrm{Component}(n, i) \simeq \{0, \dots, \mathrm{binomialEulerian}(n, i) - 1\}$, where $\mathrm{binomialEulerian}(n, i) = \sum_{m=1}^n \binom{n}{m} A(m, i - 1)$.
+\end{theorem}
+
+As detailed in Sections~3 and 4, our proof of Theorem~1.2 avoids any generating-function cancellation over rings with subtraction: we first establish an explicit nonnegative-integer $\gamma$-expansion for the coefficients $p_{n, i}$ ($p_{n, 0} = 1$, $p_{n, i} = \mathrm{binomialEulerian}(n, i)$ for $i \ge 1$) from the Shin-Zeng derangement $\gamma$-triangle \cite{SZ12}, derive from its palindromic symmetry a positive binomial recurrence for the Eulerian numbers $A(m, d)$, and then prove via an explicit last-block peeling bijection on valley-decorated ordered partitions that $|\mathrm{NormalPair}(n, n - i)|$ decomposes into the binomial transform of the same recurrence.
+
+\begin{theorem}[{Explicit $\gamma$-positivity, symmetry, and unimodality}]\label{the:1.3}
+Define the derangement $\gamma$-coefficients $\xi_{k, j} \in \mathbb{N}$ recursively by $\xi_{0, 0} = 1$, $\xi_{0, j+1} = \xi_{1, j} = \xi_{k+2, 0} = 0$, $\xi_{k+2, 1} = \xi_{k+1, 1} + (k + 1)\xi_{k, 0}$, and
+\begin{equation}\label{eq:8}
+\xi_{k+2, j+2} = (j + 2)\,\xi_{k+1, j+2} + 2(k - 2j - 1)\,\xi_{k+1, j+1} + (k + 1)\,\xi_{k, j+1},
+\end{equation}
+and set $\widetilde{\gamma}_{n, j} = \sum_{k=0}^n \binom{n}{k} \xi_{k, j} \in \mathbb{N}$. Then for all integers $n, i \ge 0$,
+\begin{equation}\label{eq:9}
+p_{n, i} = \sum_{0 \le j \le \min(\lfloor n/2 \rfloor, i)} \widetilde{\gamma}_{n, j} \binom{n - 2j}{i - j}.
+\end{equation}
+Consequently, $p_{n, i} = p_{n, n - i}$ for all $0 \le i \le n$, while $p_{n, i} \le p_{n, i+1}$ for $i + 1 \le \lfloor n/2 \rfloor$ and $p_{n, i+1} \le p_{n, i}$ for $n - \lfloor n/2 \rfloor \le i \le n - 1$; by Theorem~1.2, the same symmetry and unimodality hold directly for $i \mapsto |\mathrm{Component}(n, i)|$ on $1 \le i \le n$.
+\end{theorem}
+
+\begin{theorem}[{Total arrangements, alternating closed form, boundary laws, and recurrence}]\label{the:1.4}
+The full-twist component counts satisfy the following identities.
+\begin{enumerate}
+\item For every $n \ge 0$,
+\begin{equation}\label{eq:10}
+\sum_{i=1}^n \bigl|\mathrm{Component}(n, i)\bigr| = \sum_{m=1}^n \binom{n}{m} m! = \sum_{k=0}^{n-1} \frac{n!}{k!}.
+\end{equation}
+\item For all $m \ge 1$ and $d \ge 0$, $A(m, d) = \sum_{s=0}^d (-1)^s \binom{m+1}{s} (d + 1 - s)^m$. Substituting and resumming yields the single-sum $i$-term formula, valid for all $2 \le i \le n$:
+\begin{equation}\label{eq:11}
+\begin{aligned}
+\bigl|\mathrm{Component}(n, i)\bigr| &= (i + 1)^n \\
+&\quad + \sum_{s=1}^{i-1} (-1)^s \left[\binom{n}{s}(i - s) + \binom{n}{s - 1}(i + 1 - s)\right] (i - s)^{s - 1} (i + 1 - s)^{n - s}.
+\end{aligned}
+\end{equation}
+\item In particular, $|\mathrm{Component}(n, 1)| = 2^n - 1$ and $|\mathrm{Component}(n, n)| = 1$ for all $n \ge 1$, while $|\mathrm{Component}(n, n - 1)| = 2^n - 1$ and $|\mathrm{Component}(n, 2)| = 3^n - (n + 2)\,2^{n-1}$ for all $n \ge 2$.
+\item With the constant-term convention $p_{k, 0} = 1$, for all $0 \le i \le n$,
+\begin{equation}\label{eq:12}
+p_{n, i} = \binom{n}{i} + \sum_{k=0}^{n-2} \binom{n}{k} \sum_{\substack{1 \le a \le n - k - 1 \\ a \le i}} p_{k, i - a}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Finally, we analyze the full higher-twist hierarchy $p^{(r)}_{n, i} = |\mathrm{TwistComponent}(n, r, \{i\})|$ on $[1, \Delta_n^r]$ and connect it to Patrick Dehornoy's left-greedy tail counts $b_{n, d}(x)$ \cite[Definition~1.8]{Deh07}, defined for $d \ge 0$ and $x \in S_n$ as the number of left-greedy tuples $(v_0, \dots, v_{d-1}) \in S_n^d$ satisfying $D_L(v_{t+1}) \subseteq D_R(v_t)$ for all $0 \le t < d - 1$ and $v_{d-1} = x$ (when $d > 0$).
+
+\begin{theorem}[{Higher-twist hierarchy, shift law, and Dehornoy tail bridge}]\label{the:1.5}
+The higher-twist component counts $p^{(r)}_{n, i}$ satisfy the following properties.
+\begin{enumerate}
+\item For all $1 \le i \le n$, $p^{(1)}_{n, i} = \binom{n}{i}$ and $p^{(2)}_{n, i} = \sum_{m=1}^n \binom{n}{m} A(m, i - 1)$. For all $r \ge 0$, $p^{(r)}_{n, i} = p^{(r)}_{n, n - i}$ whenever $1 \le i < n$, and $p^{(r)}_{n, n} = 1$ whenever $n \ge 1$.
+\item For all $n \ge 1$ and $r \ge 1$,
+\begin{equation}\label{eq:13}
+p^{(r+1)}_{n, 1} = \sum_{i=1}^n p^{(r)}_{n, i}.
+\end{equation}
+Consequently, $p^{(3)}_{n, 1} = \sum_{k=0}^{n-1} n!/k!$ for all $n \ge 1$, and $p^{(r)}_{n, 1} \ge 2^r$ for all $n \ge 3$ and $r \ge 1$.
+\item For all $r \ge 1$, all $1 \le i < n$, and every permutation $x \in S_n$ with $D_L(x) = \{0, \dots, n - 2\} \setminus \{i - 1\}$ (corresponding to the two-part composition $(i, n - i)$), we have $p^{(r)}_{n, i} = b_{n, r+1}(x)$. In particular, at degree $d = 3$,
+\begin{equation}\label{eq:14}
+b_{n, 3}(x) = \sum_{m=1}^n \binom{n}{m} A(m, i - 1) \qquad \bigl(1 \le i < n,\ D_L(x) = \{0, \dots, n - 2\} \setminus \{i - 1\}\bigr).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Relation to prior literature and numerical data}
+
+Theorem~1.1 builds on the classical Garside structure of $B_n^+$ due to Garside \cite{Gar69} and Elrifai and Morton \cite{EM94}, combined with Solomon's parabolic descent-class calculus in $S_n$ \cite{Sol76}; we give a streamlined, self-contained development in Section~2 featuring a single-pass normal-form multiplication identity that yields two-sided cancellativity and normal-form uniqueness simultaneously, followed by a confluent parabolic stripping operator on arbitrary intervals $[1, \Delta_n^r]$. In Theorem~1.3, the symmetry, unimodality, and $\gamma$-positivity of $\widetilde{A}_n(t)$ are due to Postnikov, Reiner, and Williams \cite[Section~10.4]{PRW08}, Shareshian and Wachs \cite{SW20}, and Athanasiadis \cite{Ath20}, building on the derangement $\gamma$-expansion of Shin and Zeng \cite{SZ12}; transferring them through Theorem~1.2 establishes symmetry, unimodality, and $\gamma$-positivity for the tilting-summand distribution $p_{n, i}$, and our self-contained proof over $\mathbb{N}$ simultaneously produces the positive Euler recurrence needed for Theorem~1.2.
+
+The bridge $p^{(r)}_{n, i} = b_{n, r+1}(x)$ in Theorem~1.5(3) clarifies the exact relationship with Dehornoy's study of normal braid sequences \cite{Deh07} (where the empty-descent case $D_L(1) = \emptyset$ directly gives $b_{n, r+1}(1) = |[1, \Delta_n^r]|$). For a permutation $x \in S_n$ of maximal-minus-one left descent set $D_L(x) = \{0, \dots, n - 3\} = \{0, \dots, n - 2\} \setminus \{n - 2\}$ at $i = n - 1$ ($n \ge 2$, corresponding in \cite{Deh07} to the two-part composition $(n - 1, 1)$, such as the parabolic half-twist $\Delta_{n-1}$ reversing $\{0, \dots, n - 2\}$ and fixing $n - 1$), Dehornoy \cite[Sections~4.3--4.4]{Deh07} computed $b_{n, 3}(\Delta_{n-1}) = 2^n - 1$ (alongside the three-part formula $b_{n, 3}(\Delta_{n-2}) = 2 \cdot 3^n - (n + 6)\,2^{n-1} + 1$ for $n \ge 3$ and $D_L(\Delta_{n-2}) = \{0, \dots, n - 4\}$, corresponding to $(n - 2, 1, 1)$) and the degree-$4$ formula $b_{n, 4}(\Delta_{n-1}) = \sum_{k=0}^{n-1} n!/k!$. Under Theorem~1.5(1)--(3), setting $i = n - 1$ and using the symmetry $p^{(r)}_{n, n - 1} = p^{(r)}_{n, 1}$ yields $b_{n, 3}(\Delta_{n-1}) = p_{n, n - 1} = p_{n, 1} = 2^n - 1$ (giving a purely braid-theoretic proof of the boundary count independent of the representation-theoretic argument of Hille and Ploog \cite{HP19}) and $b_{n, 4}(\Delta_{n-1}) = p^{(3)}_{n, n - 1} = p^{(3)}_{n, 1} = \sum_{k=0}^{n-1} n!/k!$ (confirming a typographical slip at $n = 6, d = 4$ in \cite[Table~1]{Deh07}, where $1955$ is printed for the exact value $b_{6, 4}(\Delta_5) = p_6 = p^{(3)}_{6, 1} = 1956$, and matching $b_{6, 5}(\Delta_5) = p^{(4)}_{6, 5} = p^{(4)}_{6, 1} = 116423$ in Table~3). By contrast, Dehornoy \cite{Deh07} did not compute the general degree-$3$ two-part counts $b_{n, 3}(x)$ for $2 \le i \le n - 2$ or relate normal sequences to parabolic component quotients of $[1, \Delta_n^2]$, tilting modules of $\Lambda_n$, or binomial-Eulerian polynomials; thus Theorem~1.2 and formula \eqref{eq:14} resolve Geuenich's conjecture and provide the general two-part degree-$3$ evaluation in Dehornoy's framework at the same time.
+
+Table~1 displays the full-twist component counts $p_{n, i} = |\mathrm{Component}(n, i)|$ for $1 \le i \le n \le 7$ together with their row sums $p_n$ (matching Geuenich's data for $n \le 4$ in \cite[Remark~8.12]{Geu22}), Table~2 records the derangement and binomial-Eulerian $\gamma$-vectors for $0 \le n \le 7$, and Table~3 lists the higher-twist component counts $p^{(3)}_{n, i}$ and $p^{(4)}_{n, i}$ for $1 \le n \le 6$ alongside $|[1, \Delta_n^2]|$.
+
+\begin{table}[htbp]
+\centering
+\caption{Full-twist component counts $p_{n, i} = |\mathrm{Component}(n, i)|$ and row sums $p_n = \sum_{k=0}^{n-1} n!/k!$ for $1 \le n \le 7$.}\label{tab:1}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+$n$ & $(p_{n, 1}, \dots, p_{n, n})$ & Row sum $p_n$ \\
+\midrule
+$1$ & $(1)$ & $1$ \\
+$2$ & $(3, 1)$ & $4$ \\
+$3$ & $(7, 7, 1)$ & $15$ \\
+$4$ & $(15, 33, 15, 1)$ & $64$ \\
+$5$ & $(31, 131, 131, 31, 1)$ & $325$ \\
+$6$ & $(63, 473, 883, 473, 63, 1)$ & $1956$ \\
+$7$ & $(127, 1611, 5111, 5111, 1611, 127, 1)$ & $13699$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Derangement and binomial-Eulerian $\gamma$-vectors for $0 \le n \le 7$.}\label{tab:2}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+$n$ & Derangement $\gamma$-vector $(\xi_{n, 0}, \dots, \xi_{n, \lfloor n/2 \rfloor})$ & Binomial-Eulerian $\gamma$-vector $(\widetilde{\gamma}_{n, 0}, \dots, \widetilde{\gamma}_{n, \lfloor n/2 \rfloor})$ \\
+\midrule
+$0$ & $(1)$ & $(1)$ \\
+$1$ & $(0)$ & $(1)$ \\
+$2$ & $(0, 1)$ & $(1, 1)$ \\
+$3$ & $(0, 1)$ & $(1, 4)$ \\
+$4$ & $(0, 1, 5)$ & $(1, 11, 5)$ \\
+$5$ & $(0, 1, 18)$ & $(1, 26, 43)$ \\
+$6$ & $(0, 1, 47, 61)$ & $(1, 57, 230, 61)$ \\
+$7$ & $(0, 1, 108, 479)$ & $(1, 120, 990, 906)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full-twist interval sizes $|[1, \Delta_n^2]|$ and higher-twist component counts $p^{(3)}_{n, i}$ and $p^{(4)}_{n, i}$ for $1 \le n \le 6$, illustrating the symmetry $p^{(r)}_{n, i} = p^{(r)}_{n, n - i}$ and shift law $p^{(r+1)}_{n, 1} = \sum_{i=1}^n p^{(r)}_{n, i}$.}\label{tab:3}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+$n$ & $|[1, \Delta_n^2]|$ & $(p^{(3)}_{n, 1}, \dots, p^{(3)}_{n, n})$ & $(p^{(4)}_{n, 1}, \dots, p^{(4)}_{n, n})$ \\
+\midrule
+$1$ & $1$ & $(1)$ & $(1)$ \\
+$2$ & $3$ & $(4, 1)$ & $(5, 1)$ \\
+$3$ & $19$ & $(15, 15, 1)$ & $(31, 31, 1)$ \\
+$4$ & $211$ & $(64, 180, 64, 1)$ & $(309, 981, 309, 1)$ \\
+$5$ & $3651$ & $(325, 2140, 2140, 325, 1)$ & $(4931, 38351, 38351, 4931, 1)$ \\
+$6$ & $90921$ & $(1956, 26895, 58720, 26895, 1956, 1)$ & $(116423, 1917333, 4381093, 1917333, 116423, 1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\texorpdfstring{Garside Normal Form and Parabolic Component Minima on $[1, \Delta_n^r]$}{Garside Normal Form and Parabolic Component Minima}}
+
+Throughout this section we fix $n \ge 0$ and work over the alphabet of $0$-indexed generators $a \in \{0, \dots, n - 2\}$, writing $s_a = (a\;\; a + 1) \in S_n$ for the corresponding adjacent transposition (so that $a$ represents the Artin braid generator $\sigma_{a+1}$).
+
+\subsection{\texorpdfstring{Weak Bruhat order, left meets, and Matsumoto canonical words in $S_n$}{Weak Bruhat order, left meets, and Matsumoto canonical words}}
+
+For $w \in S_n$, define the inversion count
+\begin{equation}\label{eq:15}
+\ell(w) = \bigl|\{(x, y) \in \{0, \dots, n - 1\}^2 : x < y \text{ and } w(y) < w(x)\}\bigr|.
+\end{equation}
+
+Direct pair-partitioning gives $\ell(1) = 0$, $\ell(w^{-1}) = \ell(w)$, and the left and right exchange laws
+\begin{equation}\label{eq:16}
+\ell(s_a w) = \begin{cases} \ell(w) - 1 & \text{if } a \in D_L(w), \\ \ell(w) + 1 & \text{if } a \notin D_L(w), \end{cases} \qquad \ell(w s_a) = \begin{cases} \ell(w) - 1 & \text{if } a \in D_R(w), \\ \ell(w) + 1 & \text{if } a \notin D_R(w). \end{cases}
+\end{equation}
+
+Moreover, $D_L(w) = \emptyset$ if and only if $w = 1$ (otherwise the first adjacent inversion of $w^{-1}$ lies in $D_L(w)$). Say that a pair $(u, v) \in S_n^2$ is \emph{length-additive} if $\ell(u v) = \ell(u) + \ell(v)$, and say that $u$ \emph{left-divides} $w$ in weak Bruhat order, written $u \le_L w$, if $\ell(w) = \ell(u) + \ell(u^{-1} w)$ (equivalently, $w = u r$ with $\ell(u r) = \ell(u) + \ell(r)$). By induction on $\ell(u)$ and $\ell(v)$, every pair satisfies the subadditivity $\ell(u v) \le \ell(u) + \ell(v)$, and hence associativity forces
+\begin{equation}\label{eq:17}
+\begin{aligned}
+&\ell(u v) = \ell(u) + \ell(v) \text{ and } \ell(u v w) = \ell(u v) + \ell(w) \\
+&\qquad \iff \ell(v w) = \ell(v) + \ell(w) \text{ and } \ell(u v w) = \ell(u) + \ell(v w).
+\end{aligned}
+\end{equation}
+
+In particular, $\le_L$ is a partial order on $S_n$ with bottom element $1$ and top element the order-reversing involution $w_0(x) = n - 1 - x$, which has $\ell(w_0) = n(n - 1)/2$ and satisfies $\ell(w_0) = \ell(w) + \ell(w^{-1} w_0)$ for every $w \in S_n$ (since inversions of $w^{-1}$ and non-inversions of $w^{-1}$ partition all $\binom{n}{2}$ unordered pairs). Left multiplication respects weak order whenever both products are length-additive: if $\ell(w x) = \ell(w) + \ell(x)$ and $\ell(w y) = \ell(w) + \ell(y)$, then $w y \le_L w x$ if and only if $y \le_L x$, and $a \in D_L(w)$ implies $a \in D_L(w v)$ whenever $\ell(w v) = \ell(w) + \ell(v)$, while $a \in D_R(u)$ whenever $\ell(u v) = \ell(u) + \ell(v)$ and $a \in D_R(u v)$ fails to come from $v$. In particular, $s_a \le_L w$ if and only if $a \in D_L(w)$.
+
+\begin{lemma}[{Weak Bruhat diamond and left meet}]\label{lem:2.1}
+The poset $(S_n, \le_L)$ is a meet-semilattice: for any $x, y \in S_n$ there exists a unique element $x \wedge_L y \in S_n$ such that for all $z \in S_n$, we have $z \le_L x \wedge_L y$ if and only if $z \le_L x$ and $z \le_L y$. Dually, any $x, y \in S_n$ have a unique least upper bound $x \vee_L y$ (namely $w_0 (w_0^{-1} x \wedge_L w_0^{-1} y)$); for distinct generators $a, b$, the join $s_a \vee_L s_b$ is $s_a s_b$ of length $2$ when $|a - b| \ge 2$ and $s_a s_b s_a = s_b s_a s_b$ of length $3$ when $|a - b| = 1$.
+\end{lemma}
+
+\begin{proof}
+First observe the join of two distinct generators $a < b$. If $a + 1 < b$, then $s_a$ and $s_b$ commute; if $s_a \le_L w$ and $s_b \le_L w$, then $w^{-1}(a + 1) < w^{-1}(a)$ and $w^{-1}(b + 1) < w^{-1}(b)$ on disjoint indices, so $b \in D_L(s_a w)$ and hence $\ell(w) = 2 + \ell(s_b s_a w)$, giving $s_a s_b \le_L w$. If $a + 1 = b$ and $s_a, s_b \le_L w$, then $w^{-1}(a + 2) < w^{-1}(a + 1) < w^{-1}(a)$, so $s_a w$ still has $b \in D_L(s_a w)$ and $s_b s_a w$ still has $a \in D_L(s_b s_a w)$, yielding $\ell(w) = 3 + \ell(s_a s_b s_a w)$ and $s_a s_b s_a \le_L w$.
+
+Now construct $x \wedge_L y$ by strong induction on $\ell(x) + \ell(y)$. If $D_L(x) \cap D_L(y)$ contains some generator $a$, then $x = s_a x'$ and $y = s_a y'$ with $\ell(x') = \ell(x) - 1$ and $\ell(y') = \ell(y) - 1$. By the induction hypothesis, $m' = x' \wedge_L y'$ exists; setting $m = s_a m'$, we have $\ell(s_a m') = \ell(s_a) + \ell(m')$ (as $m' \le_L x'$ and $\ell(s_a x') = \ell(s_a) + \ell(x')$) and $m \le_L x, y$. If $z \le_L x$ and $z \le_L y$, let $g \in D_L(z)$ if $z \ne 1$. If $g = a$, then $s_a z \le_L x', y'$, hence $s_a z \le_L m'$ and $z \le_L m$. If $g \ne a$, write $J = s_a \vee_L s_g$; since $s_a, s_g \le_L x$ and $s_a, s_g \le_L y$, we have $J \le_L x$ and $J \le_L y$, so $s_a \le_L z \vee_L s_a$ splits off: writing $J = s_a q = s_g q'$ (where $q = s_g, q' = s_a$ if $|a - g| \ge 2$, and $q = s_g s_a, q' = s_a s_g$ if $|a - g| = 1$), the inductive hypothesis applied to the strictly shorter pairs yields $s_a \le_L m$ and $z \le_L s_a m' = m$ (explicitly, peeling $s_g$ from $z = s_g z_1$ and inducting on $\ell(z)$: if $z_1 = 1$, then $q \le_L x', y'$ forces $q \le_L m'$ and hence $s_g \le_L J = s_a q \le_L s_a m'$; for $\ell(z_1) \ge 1$, the single-step transfer from $s_g \le_L m$ shows that every common left divisor $s_g z_1$ of $x, y$ satisfies $z_1 \le_L s_g m$ with $\ell(s_g m) = \ell(m) - 1$, giving $z = s_g z_1 \le_L m$). Finally, if $D_L(x) \cap D_L(y) = \emptyset$, any common left divisor $z \ne 1$ would have a left descent in $D_L(x) \cap D_L(y)$, a contradiction; thus $x \wedge_L y = 1$. Uniqueness follows from antisymmetry of $\le_L$.
+\end{proof}
+
+For each $u \in S_n$, define its canonical reduced word $W(u) \in \mathrm{Word}(n)$ of length $\ell(u)$ by recursion on $\ell(u)$: set $W(1) = []$, and for $u \ne 1$ let $a = \min D_L(u)$ and set $W(u) = a :: W(s_a u)$.
+
+\begin{lemma}[{Matsumoto theorem for $S_n$}]\label{lem:2.2}
+Whenever $\ell(u v) = \ell(u) + \ell(v)$, we have $W(u v) \equiv W(u) W(v)$ in $B_n^+$. In addition, every reduced word for $w_0$ is $\equiv$-equivalent to the half-twist word $W_{\Delta_n}$ of \eqref{eq:1}, so $W(w_0) \equiv W_{\Delta_n}$.
+\end{lemma}
+
+\begin{proof}
+First prove $a :: W(v) \equiv W(s_a v)$ whenever $a \notin D_L(v)$ by strong induction on $\ell(v)$. Set $w = s_a v$, and let $b = \min D_L(w)$, so $W(w) = b :: W(s_b w)$. If $b = a$, then $s_b w = v$ and both sides are identical. Otherwise $a, b \in D_L(w)$ are distinct. If $|a - b| \ge 2$, write $w = s_a s_b r = s_b s_a r$ with $\ell(r) = \ell(w) - 2$; the induction hypothesis applied to $v = s_b r$ and $s_b w = s_a r$ yields $a :: W(v) \equiv a :: b :: W(r) \equiv b :: a :: W(r) \equiv b :: W(s_b w) = W(w)$. If $|a - b| = 1$, write $w = s_a s_b s_a r = s_b s_a s_b r$ with $\ell(r) = \ell(w) - 3$; three applications of the induction hypothesis give $a :: W(v) \equiv a :: b :: a :: W(r) \equiv b :: a :: b :: W(r) \equiv b :: W(s_b w) = W(w)$. Iterating along $W(u)$ proves $W(u) W(v) \equiv W(u v)$ whenever $\ell(u v) = \ell(u) + \ell(v)$. For $W_{\Delta_n}$, the product of its $\binom{n}{2}$ adjacent transpositions reverses $\{0, \dots, n - 1\}$ and hence equals $w_0$ with length $\ell(w_0)$, so iterating the single-letter rule converts $W_{\Delta_n}$ to $W(w_0)$.
+\end{proof}
+
+\subsection{Direct one-pass Garside normal form and two-sided cancellativity}
+
+Given $u, v \in S_n$, define the \emph{greedy absorption} of $(u, v)$ by taking the maximum left divisor of $v$ that attaches length-additively on the right of $u$:
+\begin{equation}\label{eq:18}
+g(u, v) = u^{-1} w_0 \wedge_L v, \qquad \bigl(u', v'\bigr) = \bigl(u\, g(u, v),\; g(u, v)^{-1} v\bigr).
+\end{equation}
+
+Since $g(u, v) \le_L u^{-1} w_0$ and $g(u, v) \le_L v$, we have $\ell(u\, g(u, v)) = \ell(u) + \ell(g(u, v))$, $\ell(g(u, v) v') = \ell(g(u, v)) + \ell(v')$, and $u' v' = u v$ in $B_n^+$ (meaning $W(u') W(v') \equiv W(u) W(v)$ by Lemma~2.2). Crucially, $D_L(v') \subseteq D_R(u')$: if $a \in D_L(v')$ satisfied $a \notin D_R(u')$, then $g(u, v) s_a$ would left-divide both $v = g(u, v) v'$ and $u^{-1} w_0$ (since $\ell(u g(u, v) s_a) = \ell(u) + \ell(g(u, v)) + 1$), contradicting maximality of $g(u, v)$. Conversely, any pair $(u, v)$ with $D_L(v) \subseteq D_R(u)$ is \emph{left-greedy} and already fixed by \eqref{eq:18}, because any nontrivial $z \le_L v$ has a left descent $a \in D_L(v) \subseteq D_R(u)$, preventing $\ell(u z) = \ell(u) + \ell(z)$.
+
+Call a list $[u_1, \dots, u_k]$ of permutations in $S_n$ a \emph{greedy list} if every $u_t \ne 1$ and $D_L(u_{t+1}) \subseteq D_R(u_t)$ for all $1 \le t < k$. Following Elrifai and Morton \cite{EM94}, for $p \in S_n$ and a list $L$ of permutations, define $\mathrm{prepend}(p, L)$ recursively by $\mathrm{prepend}(1, L) = L$, $\mathrm{prepend}(p, []) = [p]$ for $p \ne 1$, and for $p \ne 1$ and $L = u :: R$,
+\begin{equation}\label{eq:19}
+\mathrm{prepend}(p, u :: R) = \bigl(p z\bigr) :: \mathrm{prepend}\bigl(z^{-1} u, R\bigr), \qquad z = p^{-1} w_0 \wedge_L u.
+\end{equation}
+
+By structural induction on $L$, if $L$ is a greedy list then $\mathrm{prepend}(p, L)$ is a greedy list with flattened word $W(v_1) \dots W(v_m) \equiv W(p) W(u_1) \dots W(u_k)$: indeed, when $\mathrm{prepend}(z^{-1} u, R) = y :: R'$ is nonempty, the first factor has the form $y = (z^{-1} u) t$ with $\ell(z^{-1} u t) = \ell(z^{-1} u) + \ell(t)$ and $t \le_L u_2$ (where $u_2$ is the head of $R$). For any $a \in D_L(y)$, we have $s_a \le_L (z^{-1} u) t$ and $D_L(t) \subseteq D_L(u_2) \subseteq D_R(u)$. If $a \notin D_R(p z)$, then $z s_a \le_L p^{-1} w_0$; simultaneously, $\ell(u t) = \ell(z) + \ell(z^{-1} u t)$ fails only if $z s_a \not\le_L u$, yet multiplying $s_a \le_L (z^{-1} u) t$ on the left by $z$ shows that $(u, t)$ is left-greedy (as $D_L(t) \subseteq D_R(u)$), so any $s_b \le_L u t$ already satisfies $s_b \le_L u$ (by Lemma~2.1, $(u^{-1} w_0) \wedge_L t = 1$, and more generally if $D_L(t) \subseteq D_R(u)$ and $x \le_L u$ with $x s_a \le_L u t$, then writing $u = x r$ gives $s_a \le_L r t$ with $D_L(t) \subseteq D_R(x r) \subseteq D_R(r)$ or $a \in D_L(r)$: if $s_a \not\le_L r$, then $r^{-1} (r s_a) = s_a$ would force a left descent of $t$ outside $D_R(r)$, which is impossible because $(r, t)$ is also left-greedy whenever $D_L(t) \subseteq D_R(x r)$: for $c \in D_L(t)$, $(x r)(c + 1) < (x r)(c)$ implies $r(c + 1) < r(c)$ since otherwise $\ell(x r) = \ell(x) + \ell(r)$ would be violated on the pair $(c, c + 1)$). Therefore $z s_a \le_L u$ and $z s_a \le_L p^{-1} w_0$, contradicting $z = p^{-1} w_0 \wedge_L u$. Hence $a \in D_R(p z)$, confirming greediness.
+
+This exact head-divisibility law yields the following one-pass associativity lemma, which replaces intricate multi-case rewriting arguments.
+
+\begin{lemma}[{One-pass normal-form multiplication}]\label{lem:2.3}
+Let $L$ be a greedy list and let $p, q \in S_n$ satisfy $\ell(p q) = \ell(p) + \ell(q)$. Then
+\begin{equation}\label{eq:20}
+\mathrm{prepend}\bigl(p,\; \mathrm{prepend}(q, L)\bigr) = \mathrm{prepend}(p q, L).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We induct on $L$ for all $p, q$ with $\ell(p q) = \ell(p) + \ell(q)$. The cases $p = 1$ or $q = 1$ are immediate, so assume $p \ne 1$ and $q \ne 1$ (hence $p q \ne 1$). If $L = []$, then $\mathrm{prepend}(q, []) = [q]$; since $q \le_L p^{-1} w_0$ by $\ell(p q) = \ell(p) + \ell(q)$, we have $p^{-1} w_0 \wedge_L q = q$, giving $\mathrm{prepend}(p, [q]) = [p q] = \mathrm{prepend}(p q, [])$.
+
+Now let $L = u :: R$ be a greedy list. Set $z_1 = q^{-1} w_0 \wedge_L u$, so $\mathrm{prepend}(q, u :: R) = (q z_1) :: \mathrm{prepend}(z_1^{-1} u, R)$. Next set $z_2 = p^{-1} w_0 \wedge_L (q z_1)$, so the left-hand side of \eqref{eq:20} equals
+\[(p z_2) :: \mathrm{prepend}\bigl(z_2^{-1} q z_1,\; \mathrm{prepend}(z_1^{-1} u, R)\bigr).\] Because $q \le_L p^{-1} w_0$ and $q \le_L q z_1$, the universal property of $\wedge_L$ gives $q \le_L z_2$. Write $z_2 = q t$ with $\ell(q t) = \ell(q) + \ell(t)$. Left-divisibility cancellation shows:
+\begin{itemize}
+\item $q t \le_L p^{-1} w_0 \iff t \le_L (p q)^{-1} w_0$, and $q t \le_L q z_1 \iff t \le_L z_1$;
+\item every $t' \le_L (p q)^{-1} w_0$ satisfies $t' \le_L q^{-1} w_0$, so $t' \le_L u \iff t' \le_L q^{-1} w_0 \wedge_L u = z_1$.
+\end{itemize}
+
+Hence $t = (p q)^{-1} w_0 \wedge_L u$, so the head factors agree: $p z_2 = (p q) t$. Moreover, $z_2^{-1} q z_1 = t^{-1} z_1$ and $(t^{-1} z_1)(z_1^{-1} u) = t^{-1} u$ is length-additive (since $t \le_L z_1 \le_L u$). As $R$ is greedy, the induction hypothesis yields
+\begin{equation}\label{eq:21}
+\mathrm{prepend}\bigl(t^{-1} z_1,\; \mathrm{prepend}(z_1^{-1} u, R)\bigr) = \mathrm{prepend}(t^{-1} u, R),
+\end{equation}
+
+matching the tail of $\mathrm{prepend}(p q, u :: R) = ((p q) t) :: \mathrm{prepend}(t^{-1} u, R)$.
+\end{proof}
+
+Define the \emph{Garside normal form} $\mathrm{NF}(x)$ of a word $x \in \mathrm{Word}(n)$ recursively by $\mathrm{NF}([]) = []$ and $\mathrm{NF}(a :: x) = \mathrm{prepend}(s_a, \mathrm{NF}(x))$.
+
+\begin{proposition}[{Invariance, uniqueness, and cancellativity}]\label{pro:2.4}
+For all $x, y \in \mathrm{Word}(n)$, we have $x \equiv y$ if and only if $\mathrm{NF}(x) = \mathrm{NF}(y)$. Moreover, $\mathrm{NF}$ is the identity on flattened greedy lists, and $B_n^+$ is both left-cancellative and right-cancellative.
+\end{proposition}
+
+\begin{proof}
+For invariance under elementary braid moves, it suffices by structural induction on the prefix to verify that $\mathrm{prepend}(s_a, \mathrm{prepend}(s_b, L)) = \mathrm{prepend}(s_b, \mathrm{prepend}(s_a, L))$ for $|a - b| \ge 2$ and $\mathrm{prepend}(s_a, \mathrm{prepend}(s_b, \mathrm{prepend}(s_a, L))) = \mathrm{prepend}(s_b, \mathrm{prepend}(s_a, \mathrm{prepend}(s_b, L)))$ for $|a - b| = 1$ on every greedy list $L$. By Lemma~2.3, the two sides collapse to $\mathrm{prepend}(s_a s_b, L) = \mathrm{prepend}(s_b s_a, L)$ and $\mathrm{prepend}(s_a s_b s_a, L) = \mathrm{prepend}(s_b s_a s_b, L)$, which are literally identical in $S_n$. Conversely, if $\mathrm{NF}(x) = \mathrm{NF}(y)$, then $x \equiv \mathrm{flat}(\mathrm{NF}(x)) = \mathrm{flat}(\mathrm{NF}(y)) \equiv y$. If $L = u :: R$ is greedy, iterating Lemma~2.3 along $W(u)$ gives $\mathrm{NF}(\mathrm{flat}(u :: R)) = \mathrm{prepend}(u, R) = u :: R$ (since $u^{-1} w_0 \wedge_L \mathrm{head}(R) = 1$ by greediness).
+
+For left cancellativity, it suffices to show that $\mathrm{prepend}(p, L_1) = \mathrm{prepend}(p, L_2)$ implies $L_1 = L_2$ for any greedy lists $L_1, L_2$ and any $p \in S_n$. Induct on $|L_1| + |L_2|$, assuming $p \ne 1$. Writing $L_1 = u_1 :: R_1$ and $L_2 = u_2 :: R_2$ (the empty cases are immediate because $p z = p$ forces $z = 1$ and $\mathrm{prepend}(u, R) = []$ is impossible for $u \ne 1$), set $z_k = p^{-1} w_0 \wedge_L u_k$ ($k = 1, 2$). Equality of heads $p z_1 = p z_2$ forces $z_1 = z_2 = z$, and equality of tails gives $\mathrm{prepend}(z^{-1} u_1, R_1) = \mathrm{prepend}(z^{-1} u_2, R_2)$. Apply $\mathrm{prepend}(z, \cdot)$ to both sides: since $\ell(u_k) = \ell(z) + \ell(z^{-1} u_k)$ and $L_k$ is greedy, Lemma~2.3 immediately yields
+\begin{equation}\label{eq:22}
+\begin{aligned}
+u_1 :: R_1 = \mathrm{prepend}(u_1, R_1) &= \mathrm{prepend}\bigl(z,\; \mathrm{prepend}(z^{-1} u_1, R_1)\bigr) \\
+&= \mathrm{prepend}\bigl(z,\; \mathrm{prepend}(z^{-1} u_2, R_2)\bigr) = u_2 :: R_2.
+\end{aligned}
+\end{equation}
+
+Thus $a x \equiv a y$ gives $\mathrm{prepend}(s_a, \mathrm{NF}(x)) = \mathrm{prepend}(s_a, \mathrm{NF}(y))$, hence $\mathrm{NF}(x) = \mathrm{NF}(y)$ and $x \equiv y$; iterating along $u$ establishes left cancellativity. Finally, word reversal $x \mapsto x^{\mathrm{rev}}$ preserves elementary braid moves and switches left and right concatenation, so right cancellativity follows directly from left cancellativity.
+\end{proof}
+
+\subsection{\texorpdfstring{Divisors of $\Delta_n^r$ and parabolic component minima}{Divisors of Garside twists and parabolic component minima}}
+
+Write $\varphi(a) = n - 2 - a$ for the Dynkin flip on $\{0, \dots, n - 2\}$, extended letterwise to words and matching conjugation by $w_0$ in $S_n$: $w_0 s_a w_0 = s_{\varphi(a)}$. For every generator $a$, since $a \in D_L(w_0)$ and $\varphi(a) \in D_R(w_0)$, Lemma~2.2 yields $a W_{\Delta_n} \equiv W(s_a) W(s_a w_0) \equiv W(w_0) \equiv W(w_0 s_{\varphi(a)}) W(s_{\varphi(a)}) \equiv W_{\Delta_n} \varphi(a)$, and hence $x W_{\Delta_n} \equiv W_{\Delta_n} \varphi(x)$ for every word $x$ and $\varphi(W_{\Delta_n}^r) \equiv W_{\Delta_n}^r$ for every $r \ge 0$.
+
+\begin{lemma}[{Normal-form characterization of $[1, \Delta_n^r]$ and left descent detection}]\label{lem:2.5}
+Let $x \in \mathrm{Word}(n)$.
+\begin{enumerate}
+\item A generator $a$ left-divides $x$ in $B_n^+$ (meaning $x \equiv a y$ for some $y$) if and only if $\mathrm{NF}(x) = u :: R$ is nonempty and $a \in D_L(u)$.
+\item For every $r \ge 0$, there exists $z \in \mathrm{Word}(n)$ with $z x \equiv W_{\Delta_n}^r$ if and only if $|\mathrm{NF}(x)| \le r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), if $\mathrm{NF}(x) = u :: R$ with $a \in D_L(u)$, then $W(u) \equiv a W(s_a u)$ shows $a$ left-divides $x$. Conversely, if $x \equiv a y$, write $\mathrm{NF}(y) = L$; then $\mathrm{NF}(x) = \mathrm{prepend}(s_a, L)$ has head $s_a z$ with $\ell(s_a z) = \ell(s_a) + \ell(z)$, so $a \in D_L(s_a z)$.
+
+For~(2), first note that if $L = [u_1, \dots, u_k]$ has $k \le r$, induction on $k$ constructs $z$ with $z\,\mathrm{flat}(L) \equiv W_{\Delta_n}^r$: for $k = 0$ take $z = W_{\Delta_n}^r$, and for $L = u_1 :: R$ write $W(w_0 u_1^{-1}) W(u_1) \equiv W_{\Delta_n}$ and slide $W(w_0 u_1^{-1})$ across the inductive complement $z'$ of $R$ in $W_{\Delta_n}^{r-1}$ via the relation
+\[W_{\Delta_n}^{r-1} W(w_0 u_1^{-1}) \equiv \varphi^{r-1}\bigl(W(w_0 u_1^{-1})\bigr) W_{\Delta_n}^{r-1},\]
+yielding $z = \varphi^{r-1}(W(w_0 u_1^{-1})) z'$. Conversely, observe that $\mathrm{prepend}(p, L)$ has length either $|L|$ or $|L| + 1$, so $|\mathrm{NF}(z x)| \ge |\mathrm{NF}(x)|$. Meanwhile $\mathrm{NF}(W_{\Delta_n}^r)$ equals $[w_0, \dots, w_0]$ ($r$ copies) when $n \ge 2$ and $[]$ when $n \le 1$ (as $D_L(w_0) = D_R(w_0) = \{0, \dots, n - 2\}$), so $|\mathrm{NF}(W_{\Delta_n}^r)| \le r$. Hence $z x \equiv W_{\Delta_n}^r$ implies $|\mathrm{NF}(x)| \le |\mathrm{NF}(z x)| = |\mathrm{NF}(W_{\Delta_n}^r)| \le r$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~1.1]
+Part~(1) is Proposition~2.4. For part~(2), padding any greedy list $[u_1, \dots, u_k]$ of length $k \le r$ on the right by $r - k$ copies of $1 \in S_n$ produces a tuple $(u_0, \dots, u_{r-1}) \in \mathrm{GreedyChain}(n, r)$ (since $D_L(1) = \emptyset$), and conversely in any $(u_0, \dots, u_{r-1}) \in \mathrm{GreedyChain}(n, r)$, once $u_t = 1$ we have $D_L(u_{t+1}) \subseteq D_R(1) = \emptyset$ and thus $u_{t+1} = 1$, so dropping all copies of $1$ recovers a greedy list of length at most $r$. Combining this padding bijection with Proposition~2.4 and Lemma~2.5(2) yields $\mathrm{TwistBraid}(n, r) \simeq \mathrm{GreedyChain}(n, r)$.
+
+For part~(3), fix a finite set $I \subseteq \mathbb{N}$ and call a generator $a \in \{0, \dots, n - 2\}$ \emph{allowed} if $a + 1 \notin I$. For any word $x \in \mathrm{Word}(n)$, let $A_I(x)$ be the set of allowed generators left-dividing $x$ in $B_n^+$. Define the \emph{parabolic stripping operator} $\rho_I : \mathrm{Word}(n) \to \mathrm{Word}(n)$ by strong recursion on word length $|x|$ (which is invariant under $\equiv$ because every elementary braid move preserves word length): if $A_I(x) = \emptyset$, set $\rho_I(x) = x$; otherwise let $a = \min A_I(x)$, choose a word $x'$ with $x \equiv a x'$ (so $|x'| = |x| - 1$), and set $\rho_I(x) = \rho_I(x')$. Note that by Proposition~2.4, $x'$ is unique up to $\equiv$, and $x \equiv y$ implies $A_I(x) = A_I(y)$ and $|x| = |y|$, so induction immediately shows $\rho_I(x) \equiv \rho_I(y)$ whenever $x \equiv y$. By construction, $A_I(\rho_I(x)) = \emptyset$, and $x \equiv w\,\rho_I(x)$ for a word $w$ of allowed generators; if $x \in \mathrm{TwistVertex}(n, r)$, then every suffix of $w\,\rho_I(x)$ also belongs to $\mathrm{TwistVertex}(n, r)$, so $x$ and $\rho_I(x)$ lie in the same $\mathrm{setEdge}(n, r, I)$-component.
+
+We claim that $\rho_I(a x) \equiv \rho_I(x)$ for \emph{every} allowed generator $a$ and every $x \in \mathrm{Word}(n)$, by strong induction on $|x|$. Since $a \in A_I(a x)$, let $b = \min A_I(a x)$ and write $a x \equiv b y$ with $|y| = |x|$. If $b = a$, left cancellativity gives $y \equiv x$, so $\rho_I(a x) = \rho_I(y) \equiv \rho_I(x)$. Suppose $b \ne a$; then both $a$ and $b$ are allowed and both left-divide $a x$. Consider $\mathrm{NF}(a x) = u :: R$: by Lemma~2.5(1), $a, b \in D_L(u)$, so by Lemma~2.1 the join $J = s_a \vee_L s_b$ left-divides $u$ in $S_n$, and therefore $W(J)$ left-divides $a x$ in $B_n^+$. Write $a x \equiv W(J) z$ for a word $z$.
+\begin{itemize}
+\item If $|a - b| \ge 2$, then $W(J) \equiv a b \equiv b a$, so left cancellativity yields $x \equiv b z$ and $y \equiv a z$ with $|z| = |x| - 1 < |x|$. Two applications of the induction hypothesis give $\rho_I(a x) = \rho_I(y) \equiv \rho_I(a z) \equiv \rho_I(z) \equiv \rho_I(b z) \equiv \rho_I(x)$.
+\item If $|a - b| = 1$, then $W(J) \equiv a b a \equiv b a b$, so left cancellativity yields $x \equiv b a z$ and $y \equiv a b z$ with $|z| = |x| - 2$ and $|b z| = |a z| = |x| - 1 < |x|$. Applying the induction hypothesis four times (since both $a$ and $b$ are allowed) gives
+\begin{equation}\label{eq:23}
+\rho_I(a x) = \rho_I(y) \equiv \rho_I(a b z) \equiv \rho_I(b z) \equiv \rho_I(z) \equiv \rho_I(a z) \equiv \rho_I(b a z) \equiv \rho_I(x).
+\end{equation}
+\end{itemize}
+
+Consequently, mapping $x \in \mathrm{TwistVertex}(n, r)$ to the padded $r$-chain of $\mathrm{NF}(\rho_I(x))$ is constant on $\mathrm{setEdge}(n, r, I)$-components; by Lemma~2.5(1), $A_I(\rho_I(x)) = \emptyset$ means that the padded chain lies in $\mathrm{FilteredGreedyChain}(n, r, I)$. Conversely, sending a chain $C \in \mathrm{FilteredGreedyChain}(n, r, I)$ to the component of its flattened word is a two-sided inverse, since $A_I(\mathrm{flat}(C)) = \emptyset$ forces $\rho_I(\mathrm{flat}(C)) = \mathrm{flat}(C)$ while $x$ and $\rho_I(x)$ lie in the same component. This proves part~(3).
+
+For part~(4), taking $r = 2$ and $I = \{i\}$ immediately identifies $\mathrm{FilteredGreedyChain}(n, 2, \{i\})$ with $\mathrm{NormalPair}(n, i)$. For $1 \le i < n$, the Dynkin flip $x \mapsto \varphi(x)$ preserves $\mathrm{Vertex}(n)$ (since $\varphi(z x) = \varphi(z)\varphi(x) \equiv W_{\Delta_n}^2$), sends color $a + 1$ to $\varphi(a) + 1 = n - 1 - a = n - (a + 1)$ (hence $a + 1 \ne i$ to $\varphi(a) + 1 \ne n - i$), and is an involution $\varphi(\varphi(x)) = x$, yielding $\mathrm{Component}(n, i) \simeq \mathrm{Component}(n, n - i)$.
+\end{proof}
+
+\section{\texorpdfstring{Nonnegative Derangement $\gamma$-Expansion and Euler's Positive Recurrence}{Nonnegative Derangement gamma-Expansion and Euler's Positive Recurrence}}
+
+In this section we prove Theorem~1.3 and derive from its palindromic symmetry the positive binomial Eulerian recurrence used in Section~4. Throughout, $A(m, d)$ denotes the number of permutations $\sigma \in S_m$ with $|D_R(\sigma)| = d$.
+
+\subsection{\texorpdfstring{Basic properties of Eulerian numbers and derangement $\gamma$-coefficients}{Basic properties of Eulerian numbers and derangement gamma-coefficients}}
+
+Inserting the largest value $m$ into the $m + 1$ gaps of the one-line notation of a permutation in $S_m$ establishes the classical Eulerian recurrence for all $m \ge 1$ and $d \ge 1$:
+\begin{equation}\label{eq:24}
+A(m + 1, d) = (d + 1)\, A(m, d) + (m + 1 - d)\, A(m, d - 1),
+\end{equation}
+
+together with $A(0, 0) = 1$, $A(m, 0) = 1$ ($m \ge 1$), $A(m, d) = 0$ for $d \ge m \ge 1$, and the value-reversal symmetry $A(m, d) = A(m, m - 1 - d)$ for $0 \le d \le m - 1$ (induced by $\sigma \mapsto w_0 \circ \sigma$). Define the shifted Eulerian array $e(k, r)$ for $k, r \ge 0$ by
+\begin{equation}\label{eq:25}
+e(0, r) = \mathbf{1}_{r = 0}, \qquad e(k, r) = \mathbf{1}_{r \ge 1}\, A(k, r - 1) \quad (k \ge 1),
+\end{equation}
+
+so that $p_{n, i} = \sum_{m=0}^n \binom{n}{m} e(m, i)$ for \emph{every} $n, i \ge 0$ (including $i = 0$, where only $m = 0$ contributes $p_{n, 0} = 1$). From \eqref{eq:24}, $e(k, r)$ obeys $e(k + 1, 0) = 0$ and
+\begin{equation}\label{eq:26}
+e(k + 1, r + 1) = (r + 1)\, e(k, r + 1) + (k + 2 - (r + 1))\, e(k, r) \qquad (k \ge 0,\ r \ge 0).
+\end{equation}
+
+Now recall the Shin-Zeng derangement $\gamma$-coefficients $\xi_{k, j} \in \mathbb{N}$ defined by \eqref{eq:8}; clearly $\xi_{k, j} = 0$ whenever $2j > k$. Define the $k$-th derangement polynomial coefficients directly in the palindromic binomial basis by
+\begin{equation}\label{eq:27}
+d_k(i) = \sum_{0 \le j \le \min(\lfloor k/2 \rfloor, i)} \xi_{k, j} \binom{k - 2j}{i - j} \in \mathbb{N}.
+\end{equation}
+
+\begin{lemma}[{Derangement polynomial recurrence and Eulerian decomposition}]\label{lem:3.1}
+The coefficients $d_k(i)$ satisfy $d_0(i) = \mathbf{1}_{i = 0}$, $d_1(i) = 0$, and for all $k, i \ge 0$,
+\begin{equation}\label{eq:28}
+d_{k+2}(i) = i\, d_{k+1}(i) + (k + 2 - i)\,\mathbf{1}_{i \ge 1}\, d_{k+1}(i - 1) + (k + 1)\,\mathbf{1}_{i \ge 1}\, d_k(i - 1).
+\end{equation}
+Consequently, for all integers $m, r \ge 0$,
+\begin{equation}\label{eq:29}
+e(m, r) = \sum_{k=0}^m \binom{m}{k} \mathbf{1}_{m - k \le r}\, d_k\bigl(r - (m - k)\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $i = 0$, since $\xi_{k+2, 0} = 0$, both sides of \eqref{eq:28} vanish. For $i \ge 1$, substitute \eqref{eq:8} into the left-hand side of \eqref{eq:27}. For each $j \ge 1$ with $2j \le k + 2$, use the two elementary binomial identities
+\begin{equation}\label{eq:30}
+\begin{aligned}
+j \binom{k + 1 - 2j}{i - j} + (k + 1 - 2j - (i - 1 - j))\binom{k + 1 - 2j}{i - 1 - j} &= i \binom{k + 1 - 2j}{i - j}, \\
+j \binom{k + 1 - 2j}{i - 1 - j} + (i - j)\binom{k + 1 - 2j}{i - j} &= (k + 2 - i)\binom{k + 1 - 2j}{i - 1 - j},
+\end{aligned}
+\end{equation}
+
+whose sum equals $j \binom{k + 2 - 2j}{i - j}$ (via Pascal's identity $\binom{N}{s} + \binom{N}{s-1} = \binom{N+1}{s}$), while for the middle term $2(k + 3 - 2j)\,\xi_{k+1, j-1}\binom{k + 2 - 2j}{i - j}$ (with $j \ge 2$, reindexed by $j \mapsto j + 1$) the identity
+\begin{equation}\label{eq:31}
+(i - j)\binom{k + 1 - 2j}{i - j} + (k + 1 - i - j)\binom{k + 1 - 2j}{i - 1 - j} = 2(k + 1 - 2j)\binom{k - 2j}{i - 1 - j}
+\end{equation}
+
+follows by noting that the first term equals $(k + 1 - 2j)\binom{k - 2j}{i - 1 - j}$ and the second equals $(k + 1 - 2j)\binom{k - 2j}{i - 1 - j}$ as well (since $(N - s)\binom{N}{s} = N\binom{N - 1}{s}$ with $N = k + 1 - 2j$ and $s = i - 1 - j$). Adding the term $(k + 1)\,\xi_{k, j-1}\binom{k + 2 - 2j}{i - j} = (k + 1)\,\xi_{k, j-1}\binom{k - 2(j - 1)}{(i - 1) - (j - 1)}$ reproduces the right-hand side of \eqref{eq:28} term by term.
+
+We now prove \eqref{eq:29} by induction on $m$. The base case $m = 0$ is $e(0, r) = d_0(r) = \mathbf{1}_{r = 0}$. Suppose \eqref{eq:29} holds for $m$, and consider $m + 1$. For $r = 0$, the only index with $m + 1 - k \le 0$ is $k = m + 1 \ge 1$, and $d_{m+1}(0) = 0 = e(m + 1, 0)$. For $r = r' + 1$, apply Pascal's identity $\binom{m+1}{k} = \binom{m}{k} + \binom{m}{k-1}$ to split the right-hand side of \eqref{eq:29} into $S_A + S_B$, where
+\begin{equation}\label{eq:32}
+\begin{aligned}
+S_A &= \sum_{k=0}^m \binom{m}{k} \mathbf{1}_{m - k \le r'}\, d_k\bigl(r' - (m - k)\bigr), \\
+S_B &= \sum_{k=0}^m \binom{m}{k} \mathbf{1}_{m - k \le r' + 1}\, d_{k+1}\bigl(r' + 1 - (m - k)\bigr).
+\end{aligned}
+\end{equation}
+
+Expand $d_{k+1}$ in $S_B$ via \eqref{eq:28} (with $d_1 = 0$ for $k = 0$): writing $q_k = r' + 1 - (m - k)$, we obtain
+\begin{equation}\label{eq:33}
+\begin{aligned}
+S_B &= \sum_{k=0}^m \binom{m}{k} \mathbf{1}_{m - k \le r' + 1}\, q_k\, d_k(q_k) + \sum_{k=0}^m \binom{m}{k} \mathbf{1}_{m - k \le r'}\, (m + 1 - (r' + 1))\, d_k(q_k - 1) \\
+&\quad + \sum_{k=1}^m \binom{m}{k} k\, \mathbf{1}_{m - k \le r'}\, d_{k-1}(q_k - 1).
+\end{aligned}
+\end{equation}
+
+In the third sum, substitute $\binom{m}{k} k = \binom{m}{k - 1}(m - (k - 1))$ and reindex $k - 1 \mapsto k$ to obtain $\sum_{k=0}^m \binom{m}{k}(m - k)\,\mathbf{1}_{m - k \le r' + 1}\, d_k(q_k)$. Combining this with the first sum uses $q_k + (m - k) = r' + 1$, while combining $S_A$ with the second sum uses $1 + (m + 1 - (r' + 1)) = m + 2 - (r' + 1)$ (when $r' > m$, every factor $d_k(r' - (m - k))$ vanishes because $r' - (m - k) > k$). Thus $S_A + S_B = (r' + 1)\, e(m, r' + 1) + (m + 2 - (r' + 1))\, e(m, r') = e(m + 1, r' + 1)$ by \eqref{eq:26} and the induction hypothesis.
+\end{proof}
+
+\subsection{Proof of Theorem~1.3 and Euler's positive binomial recurrence}
+
+\begin{proof}[Proof of Theorem~1.3]
+Fix $n, i \ge 0$. Substitute \eqref{eq:29} into $p_{n, i} = \sum_{m=0}^n \binom{n}{m} e(m, i)$, apply $\binom{n}{m}\binom{m}{k} = \binom{n}{k}\binom{n - k}{m - k}$, exchange the order of summation, and set $s = n - m$ (ranging over $0 \le s \le n - k$, with $\binom{n - k}{m - k} = \binom{n - k}{s}$):
+\begin{equation}\label{eq:34}
+p_{n, i} = \sum_{k=0}^n \binom{n}{k} \sum_{s=0}^{n-k} \binom{n - k}{s} \mathbf{1}_{n - k - s \le i}\, d_k\bigl(i - (n - k - s)\bigr).
+\end{equation}
+
+Insert \eqref{eq:27} for $d_k(i - (n - k - s))$ and apply Chu-Vandermonde convolution across $t = n - k - s$:
+\begin{equation}\label{eq:35}
+\sum_{t=0}^{n-k} \binom{n - k}{t} \mathbf{1}_{t + j \le i} \binom{k - 2j}{i - j - t} = \binom{n - 2j}{i - j} \qquad (2j \le k \le n,\ j \le i).
+\end{equation}
+
+Summing over $k$ yields $\sum_{j \le \min(\lfloor n/2 \rfloor, i)} \bigl(\sum_{k=0}^n \binom{n}{k} \xi_{k, j}\bigr) \binom{n - 2j}{i - j}$, which is \eqref{eq:9}.
+
+Since $\widetilde{\gamma}_{n, j} \ge 0$ for every $j$ and each basis sequence $i \mapsto \binom{n - 2j}{i - j}$ (extended by $0$ outside $j \le i \le n - j$) is symmetric under $i \mapsto n - i$ (as $(n - 2j) - (i - j) = (n - i) - j$), weakly increasing on $0 \le i < i + 1 \le \lfloor n/2 \rfloor$ (because $i + 1 - j \le \lfloor (n - 2j)/2 \rfloor$), and weakly decreasing on $n - \lfloor n/2 \rfloor \le i < i + 1 \le n$, nonnegative linearity yields symmetry and unimodality of $p_{n, i}$. Combined with Theorem~1.2 (proved below without circularity), the same properties hold for $i \mapsto |\mathrm{Component}(n, i)|$.
+\end{proof}
+
+We now extract from the palindromic symmetry $p_{m, i} = p_{m, m - i}$ alone the positive last-block Eulerian recurrence that drives the enumeration of $\mathrm{NormalPair}(n, i)$.
+
+\begin{proposition}[{Positive binomial recurrence for Eulerian numbers}]\label{pro:3.2}
+For all integers $m \ge 1$ and $0 \le d < m$,
+\begin{equation}\label{eq:36}
+A(m, d) = 1 + \sum_{k=1}^{m-2} \binom{m}{k} \sum_{\substack{1 \le a \le m - k - 1 \\ a \le d}} A(k, d - a).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For each $1 \le r \le d + 1$ (so $0 \le r - 1 \le m$), Theorem~1.3 gives $p_{m, r - 1} = p_{m, m + 1 - r}$. Using $e(k, s) = e(k, k + 1 - s)$ for $1 \le s \le k$ and $e(k, s) = 0$ for $s > k$, we rewrite the right-hand side as
+\begin{equation}\label{eq:37}
+p_{m, m + 1 - r} = \sum_{k=1}^m \binom{m}{k} e(k, m + 1 - r) = \sum_{k=1}^m \binom{m}{k} \mathbf{1}_{m - k + 1 \le r}\, e\bigl(k, r - (m - k)\bigr).
+\end{equation}
+
+Sum $p_{m, r - 1} = p_{m, m + 1 - r}$ over $r = 1, \dots, d + 1$. On the left-hand side, $r = 1$ gives $p_{m, 0} = 1$ and $s = r - 1 \in \{1, \dots, d\}$ gives $\sum_{k=1}^m \binom{m}{k} \sum_{s=1}^d e(k, s)$. On the right-hand side, for each $1 \le k \le m$, substituting $u = r - (m - k)$ converts the inner sum to $\sum_{u=1}^{d + 1 - (m - k)} e(k, u)$. Note that the $k = m$ term is $\sum_{u=1}^{d+1} e(m, u) = e(m, d + 1) + \sum_{s=1}^d e(m, s)$, while the $k = m - 1$ term is $m \sum_{u=1}^d e(m - 1, u)$, which matches the $k = m - 1$ term on the left verbatim. For every $1 \le k \le m - 2$, we have $d + 1 - (m - k) \le d - 1 < d$, so every right-hand summand splits off from the left-hand sum $\sum_{s=1}^d e(k, s)$, leaving $\sum_{s = d + 2 - (m - k)}^d e(k, s)$. Canceling the common nonnegative terms on both sides produces
+\begin{equation}\label{eq:38}
+e(m, d + 1) = 1 + \sum_{k=1}^{m-2} \binom{m}{k} \sum_{s = \max(1,\; d + 2 - (m - k))}^d e(k, s).
+\end{equation}
+
+Substituting $s = d + 1 - a$ (so $1 \le a \le \min(m - k - 1, d)$) and $e(k, d + 1 - a) = A(k, d - a)$, $e(m, d + 1) = A(m, d)$ yields \eqref{eq:36}.
+\end{proof}
+
+\section{Valley-Decorated Ordered Partitions and the Proof of Geuenich's Conjecture}
+
+We now prove Theorem~1.2 by enumerating $\mathrm{NormalPair}(n, i)$ for all $1 \le i \le n$.
+
+\subsection{Inversion to valley pairs and strict valley pairs}
+
+First suppose $i = n$. For any $(u, v) \in \mathrm{NormalPair}(n, n)$, the condition $a + 1 = n$ is vacuous on $a \in \{0, \dots, n - 2\}$, so $D_L(u) = \emptyset$, forcing $u = 1$, and then $D_L(v) \subseteq D_R(1) = \emptyset$, forcing $v = 1$. Thus $|\mathrm{NormalPair}(n, n)| = 1$. On the other hand, in $\sum_{m=1}^n \binom{n}{m} A(m, n - 1)$, every term with $m < n$ vanishes and $m = n$ gives $\binom{n}{n} A(n, n - 1) = A(n, 0) = 1$, proving \eqref{eq:7} for $i = n$.
+
+Now fix $1 \le i < n$ and set $j = n - i$, so $1 \le j < n$. By Theorem~1.1(4),
+\begin{equation}\label{eq:39}
+\bigl|\mathrm{Component}(n, i)\bigr| = \bigl|\mathrm{Component}(n, j)\bigr| = \bigl|\mathrm{NormalPair}(n, j)\bigr|.
+\end{equation}
+
+Invert both permutations via $(u, v) \mapsto (w, \tau) = (u^{-1}, v^{-1})$. By \eqref{eq:5}, the defining conditions of $\mathrm{NormalPair}(n, j)$ become $D_R(w) \subseteq \{j - 1\}$ and $D_R(\tau) \subseteq D_L(w)$. As in Solomon's shuffle decomposition \cite{Sol76}, a permutation $w \in S_n$ satisfies $D_R(w) \subseteq \{j - 1\}$ if and only if $w$ is strictly increasing on $\{0, \dots, j - 1\}$ and strictly increasing on $\{j, \dots, n - 1\}$. Such permutations are in bijection with binary indicator vectors $\varepsilon : \{0, \dots, n - 1\} \to \{0, 1\}$ of Hamming weight $|\varepsilon| = |\{x : \varepsilon(x) = 1\}| = j$, via
+\begin{equation}\label{eq:40}
+\varepsilon_w(y) = \mathbf{1}_{w^{-1}(y) < j}.
+\end{equation}
+
+Indeed, $w$ is uniquely recovered from $\varepsilon$ by listing $\{y : \varepsilon(y) = 1\}$ in increasing order on indices $0, \dots, j - 1$ and $\{y : \varepsilon(y) = 0\}$ in increasing order on indices $j, \dots, n - 1$. Furthermore, for every $a \in \{0, \dots, n - 2\}$, we have $a \in D_L(w)$, meaning $w^{-1}(a + 1) < w^{-1}(a)$, if and only if $w^{-1}(a + 1) < j \le w^{-1}(a)$, because within each of the two blocks $\{0, \dots, j - 1\}$ and $\{j, \dots, n - 1\}$ the permutation $w$ is order-preserving. That is,
+\begin{equation}\label{eq:41}
+D_L(w) = \mathrm{Val}(\varepsilon) = \bigl\{a \in \{0, \dots, n - 2\} : \varepsilon(a) = 0 \text{ and } \varepsilon(a + 1) = 1\bigr\},
+\end{equation}
+
+the set of $01$-\emph{valleys} of $\varepsilon$. Defining the set of \emph{valley pairs}
+\begin{equation}\label{eq:42}
+\mathcal{P}(n, j) = \bigl\{(\varepsilon, \tau) \in \{0, 1\}^n \times S_n : |\varepsilon| = j \text{ and } D_R(\tau) \subseteq \mathrm{Val}(\varepsilon)\bigr\},
+\end{equation}
+
+we obtain an explicit bijection $\mathrm{NormalPair}(n, j) \simeq \mathcal{P}(n, j)$.
+
+To separate the trailing run of $1$s of $\varepsilon$, define for any $m \ge 1$ and $d \ge 0$ the set of \emph{strict valley pairs}
+\begin{equation}\label{eq:43}
+\mathcal{P}_0(m, d) = \bigl\{(\varepsilon, \tau) \in \mathcal{P}(m, d) : \varepsilon(m - 1) = 0\bigr\}.
+\end{equation}
+
+We also use the elementary parabolic shuffle bijection in $S_m$: for any $0 \le k \le m$, the set of permutations $\tau \in S_m$ having no right descent at positions $k, k + 1, \dots, m - 2$ (that is, $\tau(k) < \tau(k + 1) < \dots < \tau(m - 1)$) is in bijection with pairs $(S, \sigma)$, where $S \subseteq \{0, \dots, m - 1\}$ is a $k$-element subset and $\sigma \in S_k$, obtained by taking $S = \tau(\{0, \dots, k - 1\})$, defining $\sigma = \iota_S^{-1} \circ \tau|_{\{0, \dots, k - 1\}}$ via the unique order isomorphism $\iota_S : \{0, \dots, k - 1\} \to S$, and sending $\{k, \dots, m - 1\}$ in increasing order to the complement $S^c$. Because $\iota_S$ is strictly increasing, this bijection preserves all prefix descents: for every $0 \le c \le k - 2$, $c \in D_R(\sigma)$ if and only if $c \in D_R(\tau)$.
+
+\subsection{Last-block peeling on strict valley pairs and proof of Theorem~1.2}
+
+\begin{proposition}[{Enumeration of strict valley pairs}]\label{pro:4.1}
+For all integers $m \ge 1$ and $0 \le d < m$,
+\begin{equation}\label{eq:44}
+\bigl|\mathcal{P}_0(m, d)\bigr| = A(m, d).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+We prove \eqref{eq:44} by strong induction on $m$. By Proposition~3.2, it suffices to prove that $|\mathcal{P}_0(m, d)|$ obeys the exact same positive recurrence:
+\begin{equation}\label{eq:45}
+\bigl|\mathcal{P}_0(m, d)\bigr| = 1 + \sum_{k=1}^{m-2} \binom{m}{k} \sum_{\substack{1 \le a \le m - k - 1 \\ a \le d}} \bigl|\mathcal{P}_0(k, d - a)\bigr|.
+\end{equation}
+
+Partition $\mathcal{P}_0(m, d)$ into two disjoint subsets according to whether the $01$-valley set $\mathrm{Val}(\varepsilon)$ is empty:
+\begin{itemize}
+\item $\mathcal{V}_0 = \{(\varepsilon, \tau) \in \mathcal{P}_0(m, d) : \mathrm{Val}(\varepsilon) = \emptyset\}$. If $\mathrm{Val}(\varepsilon) = \emptyset$, then $\varepsilon$ never transitions from $0$ to $1$, so $\varepsilon$ consists of a prefix of $1$s followed by a suffix of $0$s; as $|\varepsilon| = d < m$, this uniquely forces $\varepsilon(x) = \mathbf{1}_{x < d}$ (with $\varepsilon(m - 1) = 0$), and $D_R(\tau) \subseteq \emptyset$ forces $\tau = 1$. Hence $|\mathcal{V}_0| = 1$.
+\item $\mathcal{V}_+ = \{(\varepsilon, \tau) \in \mathcal{P}_0(m, d) : \mathrm{Val}(\varepsilon) \ne \emptyset\}$. For every $(\varepsilon, \tau) \in \mathcal{V}_+$, let $b = \max \mathrm{Val}(\varepsilon) \in \{0, \dots, m - 2\}$ be the \emph{last $01$-valley} of $\varepsilon$, and set $k = b + 1$. Then $\varepsilon(k - 1) = 0$ (so $k \ge 1$) and $\varepsilon(k) = 1$, while $\varepsilon(m - 1) = 0$ forces $k \le m - 2$. On the suffix $\{k, k + 1, \dots, m - 1\}$, $\varepsilon$ starts at $\varepsilon(k) = 1$, ends at $\varepsilon(m - 1) = 0$, and has \emph{no} $01$-valley (by maximality of $b = k - 1$); therefore there exists a unique integer $a$ with $1 \le a \le m - k - 1$ such that
+\begin{equation}\label{eq:46}
+\varepsilon(x) = \begin{cases} 1 & \text{if } k \le x < k + a, \\ 0 & \text{if } k + a \le x < m. \end{cases}
+\end{equation}
+\end{itemize}
+
+Clearly $a \le |\varepsilon| = d$, and the prefix $\varepsilon' = \varepsilon|_{\{0, \dots, k - 1\}}$ has Hamming weight $d - a$ and ends with $\varepsilon'(k - 1) = 0$. Moreover, since $D_R(\tau) \subseteq \mathrm{Val}(\varepsilon)$ and $b = k - 1 = \max \mathrm{Val}(\varepsilon)$, the permutation $\tau$ has no right descent in $\{k, \dots, m - 2\}$ (note that $k - 1$ itself \emph{may} or \emph{may not} lie in $D_R(\tau)$). Applying the parabolic shuffle bijection at cut $k$ decomposes $\tau$ uniquely into a $k$-element subset $S = \tau(\{0, \dots, k - 1\}) \subseteq \{0, \dots, m - 1\}$ and a permutation $\sigma \in S_k$ satisfying $D_R(\sigma) \subseteq \mathrm{Val}(\varepsilon')$, so $(\varepsilon', \sigma) \in \mathcal{P}_0(k, d - a)$, with no constraint between $S$ and $\sigma$ because whether $\tau(k) < \tau(k - 1)$ holds or fails is automatically permitted by $k - 1 \in \mathrm{Val}(\varepsilon)$.
+
+Conversely, for any $1 \le k \le m - 2$, any $1 \le a \le \min(m - k - 1, d)$, any $k$-element subset $S \subseteq \{0, \dots, m - 1\}$, and any $(\varepsilon', \sigma) \in \mathcal{P}_0(k, d - a)$ (noting $d - a < k$ automatically when $d - a$ is realized, and $\mathcal{P}_0(k, d - a) = \emptyset$ if $d - a \ge k$), concatenating $\varepsilon'$ with $1^a 0^{m-k-a}$ via \eqref{eq:46} creates a strict binary word $\varepsilon$ of weight $d$ whose last $01$-valley is precisely $k - 1$ (since $\varepsilon'(k - 1) = 0$, $\varepsilon(k) = 1$, and $1^a 0^{m-k-a}$ is weakly decreasing) and satisfies $\mathrm{Val}(\varepsilon) = \mathrm{Val}(\varepsilon') \cup \{k - 1\}$, while pairing $(S, \sigma)$ gives $\tau \in S_m$ with $D_R(\tau) \subseteq D_R(\sigma) \cup \{k - 1\} \subseteq \mathrm{Val}(\varepsilon)$. Summing over $(k, a, S)$ yields \eqref{eq:45}, and strong induction completes the proof (since $d - a \ge k$ contributes $0$ on both sides of \eqref{eq:45} and \eqref{eq:36}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~1.2]
+As already shown, \eqref{eq:7} holds for $i = n$. Fix $1 \le i < n$ and put $j = n - i \in \{1, \dots, n - 1\}$, so by \eqref{eq:39} and \eqref{eq:42} we have $|\mathrm{Component}(n, i)| = |\mathcal{P}(n, j)|$. For every $(\varepsilon, \tau) \in \mathcal{P}(n, j)$, since $j < n$, the zero-set $Z(\varepsilon) = \{x \in \{0, \dots, n - 1\} : \varepsilon(x) = 0\}$ is nonempty; define its \emph{strict prefix length} $m = 1 + \max Z(\varepsilon) \in \{1, \dots, n\}$. Then $\varepsilon(m - 1) = 0$ and $\varepsilon(x) = 1$ for all $m \le x < n$, so the trailing run of $1$s has length $n - m$. In particular, $n - m \le j$, which is equivalent to $i = n - j \le m$, and the prefix $\varepsilon' = \varepsilon|_{\{0, \dots, m - 1\}}$ has weight $j - (n - m) = m - i < m$ and ends with $\varepsilon'(m - 1) = 0$. Furthermore, $\varepsilon$ has no $01$-valley in $\{m, \dots, n - 2\}$ (and if $m < n$, then $m - 1$ \emph{is} a $01$-valley because $\varepsilon(m - 1) = 0$ and $\varepsilon(m) = 1$). Applying the parabolic shuffle bijection at cut $m$ produces a bijection between the fiber of $\mathcal{P}(n, j)$ at prefix length $m$ (for $i \le m \le n$) and
+\begin{equation}\label{eq:47}
+\bigl\{S \subseteq \{0, \dots, n - 1\} : |S| = m\bigr\} \times \mathcal{P}_0(m, m - i),
+\end{equation}
+
+while fibers with $1 \le m < i$ are empty. Summing over $m = 1, \dots, n$ and applying Proposition~4.1 together with Eulerian symmetry $A(m, m - i) = A(m, i - 1)$ (for $i \le m$) and $A(m, i - 1) = 0$ (for $1 \le m < i$) gives
+\begin{equation}\label{eq:48}
+\bigl|\mathrm{Component}(n, i)\bigr| = \sum_{m=i}^n \binom{n}{m} A(m, m - i) = \sum_{m=1}^n \binom{n}{m} A(m, i - 1).
+\end{equation}
+
+Since $\mathrm{Component}(n, i)$ is finite (as a quotient of the finite set of words of length at most $n(n - 1)$, or directly via $\mathrm{Component}(n, i) \simeq \mathrm{NormalPair}(n, i) \subseteq S_n \times S_n$), this implies $\mathrm{Component}(n, i) \simeq \{0, \dots, \mathrm{binomialEulerian}(n, i) - 1\}$.
+\end{proof}
+
+\section{Closed Forms, Recurrence, and Higher-Twist Garside Intervals}
+
+\subsection{Proof of Theorem~1.4}
+
+\begin{proof}
+
+\textbf{Part~(1).} By Theorem~1.2, exchanging the order of summation gives
+\begin{equation}\label{eq:49}
+\sum_{i=1}^n \bigl|\mathrm{Component}(n, i)\bigr| = \sum_{m=1}^n \binom{n}{m} \sum_{d=0}^{n-1} A(m, d) = \sum_{m=1}^n \binom{n}{m} \sum_{d=0}^{m-1} A(m, d) = \sum_{m=1}^n \binom{n}{m} m!,
+\end{equation}
+
+since $A(m, d) = 0$ for $d \ge m$ and partitioning $S_m$ according to $|D_R(\sigma)| \in \{0, \dots, m - 1\}$ yields $\sum_{d=0}^{m-1} A(m, d) = m!$. Reindexing by $k = n - m \in \{0, \dots, n - 1\}$ with $\binom{n}{m} m! = n!/(n - m)! = n!/k!$ yields \eqref{eq:10}.
+
+\textbf{Part~(2).} The Eulerian alternating sum $A(m, d) = \sum_{s=0}^d (-1)^s \binom{m+1}{s} (d + 1 - s)^m$ for $m \ge 1$ holds by induction on $m$: for $m = 1$ it reduces to $1$ at $d = 0$, $(2 - 2) = 0$ at $d = 1$, and $(d + 1) - 2d + (d - 1) = 0$ for $d \ge 2$; for the inductive step from $M \ge 1$ to $M + 1$, $d = 0$ gives $1$, and for $d = d' + 1$ substituting the induction hypothesis into \eqref{eq:24} (noting that $((M - d')_{\ge 0})\, A(M, d') = (M - d')\, A(M, d')$ in $\mathbb{Z}$ because $A(M, d') = 0$ when $d' \ge M$), shifting the second index by $s \mapsto s - 1$, and using $(s)\binom{M+1}{s} = (M + 1 - (s - 1))\binom{M+1}{s-1}$ and $\binom{M+1}{s-1} + \binom{M+1}{s} = \binom{M+2}{s}$ yields the coefficient $(-1)^s \binom{M+2}{s} (d' + 2 - s)^{M+1}$ for every $0 \le s \le d' + 1$.
+
+Next, for any $n, r \ge 0$ and $q \in \mathbb{Z}$, applying $\binom{n}{m}\binom{m}{r} = \binom{n}{r}\binom{n - r}{m - r}$ and setting $t = m - r$ yields
+\begin{equation}\label{eq:50}
+\sum_{m=0}^n \binom{n}{m}\binom{m}{r} q^m = \binom{n}{r} q^r (q + 1)^{n - r}.
+\end{equation}
+
+Now let $2 \le i \le n$. Substitute the Eulerian alternating sum at $d = i - 1$ into \eqref{eq:7} and interchange sums:
+\begin{equation}\label{eq:51}
+\bigl|\mathrm{Component}(n, i)\bigr| = \sum_{m=1}^n \binom{n}{m} i^m + \sum_{s=1}^{i-1} (-1)^s \sum_{m=1}^n \binom{n}{m} \binom{m + 1}{s} (i - s)^m.
+\end{equation}
+
+The $s = 0$ sum equals $(i + 1)^n - 1$. For each $1 \le s \le i - 1$, adding back the $m = 0$ term $\binom{1}{s} = \mathbf{1}_{s = 1}$, splitting $\binom{m+1}{s} = \binom{m}{s} + \binom{m}{s-1}$, and applying \eqref{eq:50} at $q = i - s$ gives
+\begin{equation}\label{eq:52}
+\sum_{m=1}^n \binom{n}{m}\binom{m + 1}{s}(i - s)^m = \left[\binom{n}{s}(i - s) + \binom{n}{s - 1}(i + 1 - s)\right] (i - s)^{s - 1}(i + 1 - s)^{n - s} - \mathbf{1}_{s = 1}.
+\end{equation}
+
+Since $i \ge 2$, the index $s = 1$ belongs to $\{1, \dots, i - 1\}$ and contributes $-(-1)^1 = +1$, which cancels the $-1$ from $s = 0$ and leaves \eqref{eq:11}.
+
+\textbf{Part~(3).} At $i = 1 \le n$, \eqref{eq:7} gives $\sum_{m=1}^n \binom{n}{m} A(m, 0) = \sum_{m=1}^n \binom{n}{m} = 2^n - 1$. By Theorem~1.1(4), $|\mathrm{Component}(n, n - 1)| = |\mathrm{Component}(n, 1)| = 2^n - 1$ for $n \ge 2$, and $|\mathrm{Component}(n, n)| = p_{n, n} = p_{n, 0} = 1$ for $n \ge 1$. At $i = 2 \le n$, \eqref{eq:11} has the single summand $s = 1$, giving $3^n - (n \cdot 1 + 1 \cdot 2)\,2^{n-1} = 3^n - (n + 2)\,2^{n-1}$ (similarly $i = 3 \le n$ gives $4^n - (2n + 3)\,3^{n-1} + n(n + 3)\,2^{n-3}$).
+
+\textbf{Part~(4).} For $i = 0$, every $a \ge 1$ fails $a \le 0$, so \eqref{eq:12} reduces to $p_{n, 0} = 1 = \binom{n}{0}$. For $1 \le i \le n$, rewrite $p_{n, i} = \sum_{m=i}^n \binom{n}{m} A(m, m - i)$ and insert Proposition~3.2 into each $A(m, m - i)$:
+\begin{equation}\label{eq:53}
+p_{n, i} = \sum_{m=i}^n \binom{n}{m} + \sum_{m=1}^n \sum_{r=1}^{m-2} \binom{n}{m}\binom{m}{r} \sum_{\substack{1 \le a \le m - r - 1 \\ i + a \le m}} A(r, m - i - a).
+\end{equation}
+
+Meanwhile, on the right-hand side of \eqref{eq:12}, split each term according to $a = i$ (contributing $p_{k, 0} = 1$ whenever $i \le n - k - 1$, that is, $0 \le k < n - i$, whose sum $\sum_{k=0}^{n-i-1} \binom{n}{k} = \sum_{m=i+1}^n \binom{n}{m}$ combines with $\binom{n}{i}$ to match $\sum_{m=i}^n \binom{n}{m}$) and $a + 1 \le i$ (contributing $\mathrm{binomialEulerian}(k, i - a) = \sum_{r=1}^k \binom{k}{r} A(r, i - a - 1)$ for $1 \le k \le n - 2$). Applying $\binom{n}{m}\binom{m}{r} = \binom{n}{r}\binom{n - r}{m - r}$ in \eqref{eq:53} with $s = m - r$ and $\binom{n}{k}\binom{k}{r} = \binom{n}{r}\binom{n - r}{k - r}$ in the $a + 1 \le i$ sum with $t = k - r$, both double sums match coefficient-by-coefficient under the involutions $t = n - r - s$ (using $\binom{n-r}{s} = \binom{n-r}{n-r-s}$ and $s \ge 2 \iff t + 2 \le n - r$) and $a \mapsto s - a$ on $\{1, \dots, s - 1\}$ (using Eulerian symmetry $A(r, r + s - i - a) = A(r, i - (s - a) - 1)$ when both indices lie in $\{0, \dots, r - 1\}$, and vanishing otherwise).
+\end{proof}
+
+\subsection{Proof of Theorem~1.5}
+
+By Theorem~1.1(3), $p^{(r)}_{n, i} = |\mathrm{FilteredGreedyChain}(n, r, \{i\})|$ for all $n, r, i \ge 0$.
+
+\begin{proof}
+
+\textbf{Part~(1).} First let $n \ge 1$ and $i = n$: in any $(u_0, \dots, u_{r-1}) \in \mathrm{FilteredGreedyChain}(n, r, \{n\})$, if $r > 0$ then $D_L(u_0) = \emptyset$ gives $u_0 = 1$, and inductively $D_L(u_{t+1}) \subseteq D_R(u_t) = \emptyset$ gives $u_t = 1$ for all $t$; hence $p^{(r)}_{n, n} = 1$. At $r = 1$ and $1 \le i < n$, inverting $u_0 \mapsto w = u_0^{-1}$ identifies $\mathrm{FilteredGreedyChain}(n, 1, \{i\})$ with $\{w \in S_n : D_R(w) \subseteq \{i - 1\}\}$, which has cardinality $\binom{n}{i}$ by \eqref{eq:40}; together with $p^{(1)}_{n, n} = 1 = \binom{n}{n}$ this proves $p^{(1)}_{n, i} = \binom{n}{i}$. At $r = 2$, $\mathrm{FilteredGreedyChain}(n, 2, \{i\}) \simeq \mathrm{NormalPair}(n, i)$, so Theorem~1.2 yields $p^{(2)}_{n, i} = \mathrm{binomialEulerian}(n, i)$. For any $r \ge 0$ and $1 \le i < n$, the Dynkin flip $x \mapsto \varphi(x)$ preserves $\mathrm{TwistVertex}(n, r)$ (as $\varphi(W_{\Delta_n}^r) \equiv W_{\Delta_n}^r$) and interchanges forbidden colors $i$ and $n - i$, giving $p^{(r)}_{n, i} = p^{(r)}_{n, n - i}$.
+
+\textbf{Part~(2).} Let $n \ge 1$ and $r \ge 1$. Classify the possible initial factors $u_0 \in S_n$ with $D_L(u_0) \subseteq \{0\}$: by \eqref{eq:40} at $j = 1$, the inverse $w = u_0^{-1}$ is uniquely determined by the single index $k = w(0) \in \{0, \dots, n - 1\}$, with $w(0) = k$, $w(t) = t - 1$ for $1 \le t \le k$, and $w(t) = t$ for $k + 1 \le t < n$. Explicitly, $u_0(y) = y + 1$ for $y < k$, $u_0(k) = 0$, and $u_0(y) = y$ for $y > k$. Computing $D_R(u_0)$ directly gives:
+\begin{itemize}
+\item if $k = 0$, then $u_0 = 1$ and $D_R(u_0) = \emptyset$;
+\item if $1 \le k \le n - 1$, then $u_0$ is the cycle $k \mapsto 0 \mapsto 1 \mapsto \dots \mapsto k$ fixing $\{k + 1, \dots, n - 1\}$, so its \emph{unique} right descent is $k - 1$: $D_R(u_0) = \{k - 1\}$.
+\end{itemize}
+
+Hence slicing each $(u_0, u_1, \dots, u_r) \in \mathrm{FilteredGreedyChain}(n, r + 1, \{1\})$ by the index $k = u_0^{-1}(0) \in \{0, \dots, n - 1\}$ imposes on the remaining $r$-chain $(u_1, \dots, u_r) \in \mathrm{GreedyChain}(n, r)$ the exact initial constraint $D_L(u_1) = \emptyset$ when $k = 0$ (which is $\mathrm{FilteredGreedyChain}(n, r, \{n\})$ of size $p^{(r)}_{n, n}$) and $D_L(u_1) \subseteq \{k - 1\}$ when $1 \le k \le n - 1$ (which is $\mathrm{FilteredGreedyChain}(n, r, \{k\})$ of size $p^{(r)}_{n, k}$). Summing over $k = 0, 1, \dots, n - 1$ yields \eqref{eq:13}. Setting $r = 2$ and combining part~(1) with \eqref{eq:10} gives $p^{(3)}_{n, 1} = \sum_{i=1}^n p^{(2)}_{n, i} = \sum_{k=0}^{n-1} n!/k!$. Finally, for $n \ge 3$, induction on $r \ge 1$ gives $p^{(1)}_{n, 1} = n \ge 2$ and, since $1 \ne n - 1$, $p^{(r+1)}_{n, 1} \ge p^{(r)}_{n, 1} + p^{(r)}_{n, n - 1} = 2 p^{(r)}_{n, 1} \ge 2^{r+1}$.
+
+\textbf{Part~(3).} Let $r \ge 1$, $1 \le i < n$, $a = i - 1 \in \{0, \dots, n - 2\}$, and $x \in S_n$ with $D_L(x) = \{0, \dots, n - 2\} \setminus \{a\}$. Writing $S^c = \{0, \dots, n - 2\} \setminus S$ and $\varphi(b) = n - 2 - b$ on $\{0, \dots, n - 2\}$, the reversal involution $w_0(y) = n - 1 - y$ ($w_0^2 = 1 = w_0^{-1}$) transforms right and left descents of any $g \in S_n$ as $D_R(w_0 g) = D_R(g)^c$, $D_R(g w_0) = \varphi(D_R(g)^c)$, $D_L(w_0 g) = \varphi(D_L(g)^c)$, and $D_L(g w_0) = D_L(g)^c$. For each integer $k \ge 0$ and $u \in S_n$, define the alternating $w_0$-complement map $\Phi_k(u) = w_0 u^{-1}$ if $k$ is even and $\Phi_k(u) = u^{-1} w_0$ if $k$ is odd, whose two-sided inverse is $\Psi_k(v) = v^{-1} w_0$ if $k$ is even and $\Psi_k(v) = w_0 v^{-1}$ if $k$ is odd. Map each chain $(u_0, \dots, u_{r-1}) \in \mathrm{FilteredGreedyChain}(n, r, \{i\})$ to the length-$(r + 1)$ tuple $(v_0, \dots, v_r) \in S_n^{r+1}$ given by
+\begin{equation}\label{eq:54}
+v_t = \Phi_{r - 1 - t}\bigl(u_{r - 1 - t}\bigr) \quad (0 \le t < r), \qquad v_r = x.
+\end{equation}
+
+For each $0 \le t < r - 1$, let $k = r - 1 - (t + 1)$, so $v_{t+1} = \Phi_k(u_k)$ and $v_t = \Phi_{k+1}(u_{k+1})$. Using $D_L(u^{-1}) = D_R(u)$ and $D_R(u^{-1}) = D_L(u)$, if $k$ is even then $D_L(v_{t+1}) = \varphi(D_R(u_k)^c)$ and $D_R(v_t) = \varphi(D_L(u_{k+1})^c)$, while if $k$ is odd then $D_L(v_{t+1}) = D_R(u_k)^c$ and $D_R(v_t) = D_L(u_{k+1})^c$; since $\varphi$ is an involution, in both parities $D_L(v_{t+1}) \subseteq D_R(v_t)$ is equivalent by complementation to $D_L(u_{k+1}) \subseteq D_R(u_k)$. At the final step $t = r - 1$, $v_{r-1} = \Phi_0(u_0) = w_0 u_0^{-1}$ has $D_R(v_{r-1}) = D_L(u_0)^c$, so $D_L(v_r) = \{a\}^c \subseteq D_R(v_{r-1})$ is equivalent to $D_L(u_0) \subseteq \{a\}$, which is precisely the filtering condition for $I = \{i\}$. Recovering $u_k = \Psi_k(v_{r - 1 - k})$ for $0 \le k < r$ is a two-sided inverse, establishing $p^{(r)}_{n, i} = b_{n, r+1}(x)$ for all $r \ge 1$. Specializing to $r = 2$ and invoking part~(1) gives \eqref{eq:14}.
+\end{proof}
+
+\section{Formal Verification in Lean}
+
+All definitions, lemmas, and theorems in Sections~1--5 are formally verified in the Lean module \texttt{Mathoverflow303955.lean} against the Mathlib library with zero unproven assumptions and zero non-standard axioms (every exported theorem depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). Table~4 lists all public declarations in source order, and Table~5 lists all seventeen exported theorems together with the corresponding results in Section~1.
+
+\begin{table}[htbp]
+\centering
+\caption{Public definitions, abbreviations, and inductive types in \texttt{Mathoverflow303955.lean}.}\label{tab:4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Public declaration & Role in the paper & Location \\
+\midrule
+\texttt{Generator} & Artin generator index $\{0, \dots, n - 2\}$ for $\sigma_{j+1}$ & \leandecl{Mathoverflow303955.lean}{13} \\
+\texttt{Word} & Positive Artin braid word over \texttt{Generator n} & \leandecl{Mathoverflow303955.lean}{17} \\
+\texttt{BraidMove} & Elementary far and adjacent positive braid moves & \leandecl{Mathoverflow303955.lean}{21} \\
+\texttt{SameBraid} & Braid word equivalence $\equiv$ generated by \texttt{BraidMove} & \leandecl{Mathoverflow303955.lean}{28} \\
+\texttt{BraidMonoid} & Positive Artin braid monoid $B_n^+$ & \leandecl{Mathoverflow303955.lean}{32} \\
+\texttt{halfTwist} & Garside half-twist word $W_{\Delta_n}$ in (1) & \leandecl{Mathoverflow303955.lean}{36} \\
+\texttt{twistPower} & Iterated Garside twist word $W_{\Delta_n}^r$ & \leandecl{Mathoverflow303955.lean}{41} \\
+\texttt{TwistVertex} & Right-divisor words of $\Delta_n^r$ in (4) & \leandecl{Mathoverflow303955.lean}{46} \\
+\texttt{TwistBraid} & Positive Garside braid interval $[1, \Delta_n^r]$ & \leandecl{Mathoverflow303955.lean}{50} \\
+\texttt{setEdge} & Elementary $I$-avoiding left-multiplication relation & \leandecl{Mathoverflow303955.lean}{55} \\
+\texttt{TwistComponent} & $I$-avoiding component quotient of $[1, \Delta_n^r]$ & \leandecl{Mathoverflow303955.lean}{61} \\
+\texttt{Vertex} & Right-divisor words of the full twist $\Delta_n^2$ & \leandecl{Mathoverflow303955.lean}{65} \\
+\texttt{edge} & Elementary $i$-avoiding edge on \texttt{Vertex n} & \leandecl{Mathoverflow303955.lean}{69} \\
+\texttt{Component} & Colored full-twist component quotient $\mathrm{Component}(n, i)$ & \leandecl{Mathoverflow303955.lean}{74} \\
+\texttt{leftDescents} & Left descent set $D_L(u)$ in (5) & \leandecl{Mathoverflow303955.lean}{78} \\
+\texttt{rightDescents} & Right descent set $D_R(u)$ in (5) & \leandecl{Mathoverflow303955.lean}{85} \\
+\texttt{IsLeftGreedyChain} & Left-greedy chain condition $D_L(u_{t+1}) \subseteq D_R(u_t)$ & \leandecl{Mathoverflow303955.lean}{93} \\
+\texttt{GreedyChain} & Length-$r$ left-greedy normal chains in $S_n$ & \leandecl{Mathoverflow303955.lean}{97} \\
+\texttt{FilteredGreedyChain} & $I$-filtered left-greedy normal chains & \leandecl{Mathoverflow303955.lean}{102} \\
+\texttt{NormalPair} & Two-factor normal pairs in (6) & \leandecl{Mathoverflow303955.lean}{107} \\
+\texttt{descentCount} & One-line descent count of $\sigma \in S_m$ & \leandecl{Mathoverflow303955.lean}{112} \\
+\texttt{eulerian} & Eulerian number $A(m, d)$ & \leandecl{Mathoverflow303955.lean}{117} \\
+\texttt{binomialEulerian} & Binomial-Eulerian coefficient $\sum_{m=1}^n \binom{n}{m} A(m, i - 1)$ & \leandecl{Mathoverflow303955.lean}{121} \\
+\texttt{binomEulerianCoeff} & Full coefficient $p_{n, i}$ with $p_{n, 0} = 1$ & \leandecl{Mathoverflow303955.lean}{125} \\
+\texttt{arrangementSubOne} & Nonempty ordered arrangement count $\sum_{m=1}^n \binom{n}{m} m!$ & \leandecl{Mathoverflow303955.lean}{129} \\
+\texttt{derangGamma} & Shin-Zeng derangement $\gamma$-coefficient $\xi_{k, j}$ in (8) & \leandecl{Mathoverflow303955.lean}{134} \\
+\texttt{binomEulerianGamma} & Binomial-Eulerian $\gamma$-coefficient $\widetilde{\gamma}_{n, j}$ & \leandecl{Mathoverflow303955.lean}{147} \\
+\texttt{twistComponentCount} & Higher-twist component count $p^{(r)}_{n, i}$ & \leandecl{Mathoverflow303955.lean}{151} \\
+\texttt{dehornoyTailCount} & Dehornoy left-greedy tail count $b_{n, d}(x)$ & \leandecl{Mathoverflow303955.lean}{156} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow303955.lean}.}\label{tab:5}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Exported theorem & Paper reference & Location \\
+\midrule
+\texttt{braid\_\allowbreak{}cancellative} & Theorem~1.1(1) & \leandecl{Mathoverflow303955.lean}{2516} \\
+\texttt{twistBraid\_\allowbreak{}equiv\_\allowbreak{}greedyChain} & Theorem~1.1(2) & \leandecl{Mathoverflow303955.lean}{2566} \\
+\texttt{twistComponent\_\allowbreak{}equiv\_\allowbreak{}filtered} & Theorem~1.1(3) & \leandecl{Mathoverflow303955.lean}{3034} \\
+\texttt{component\_\allowbreak{}equiv\_\allowbreak{}normalPair} & Theorem~1.1(4) & \leandecl{Mathoverflow303955.lean}{3082} \\
+\texttt{component\_\allowbreak{}symm\_\allowbreak{}equiv} & Theorem~1.1(4) & \leandecl{Mathoverflow303955.lean}{3121} \\
+\texttt{binomEulerianCoeff\_\allowbreak{}gamma\_\allowbreak{}expansion} & Theorem~1.3, (9) & \leandecl{Mathoverflow303955.lean}{4059} \\
+\texttt{binomEulerianCoeff\_\allowbreak{}symm\_\allowbreak{}and\_\allowbreak{}unimodal} & Theorem~1.3 & \leandecl{Mathoverflow303955.lean}{4202} \\
+\texttt{component\_\allowbreak{}card\_\allowbreak{}eq\_\allowbreak{}binomialEulerian} & Theorem~1.2, (7) & \leandecl{Mathoverflow303955.lean}{5492} \\
+\texttt{mathoverflow\_\allowbreak{}303955} & Theorem~1.2 & \leandecl{Mathoverflow303955.lean}{5540} \\
+\texttt{sum\_\allowbreak{}component\_\allowbreak{}card\_\allowbreak{}eq\_\allowbreak{}arrangements} & Theorem~1.4(1), (10) & \leandecl{Mathoverflow303955.lean}{5554} \\
+\texttt{eulerian\_\allowbreak{}and\_\allowbreak{}component\_\allowbreak{}alternating} & Theorem~1.4(2), (11) & \leandecl{Mathoverflow303955.lean}{5781} \\
+\texttt{component\_\allowbreak{}card\_\allowbreak{}boundary\_\allowbreak{}and\_\allowbreak{}second} & Theorem~1.4(3) & \leandecl{Mathoverflow303955.lean}{5924} \\
+\texttt{binomEulerianCoeff\_\allowbreak{}last\_\allowbreak{}block\_\allowbreak{}recurrence} & Theorem~1.4(4), (12) & \leandecl{Mathoverflow303955.lean}{5966} \\
+\texttt{component\_\allowbreak{}card\_\allowbreak{}unimodal} & Theorem~1.3 & \leandecl{Mathoverflow303955.lean}{6228} \\
+\texttt{twistComponentCount\_\allowbreak{}small\_\allowbreak{}and\_\allowbreak{}symm} & Theorem~1.5(1) & \leandecl{Mathoverflow303955.lean}{6265} \\
+\texttt{twistComponentCount\_\allowbreak{}shift\_\allowbreak{}one} & Theorem~1.5(2), (13) & \leandecl{Mathoverflow303955.lean}{6540} \\
+\texttt{twistComponentCount\_\allowbreak{}eq\_\allowbreak{}dehornoyTailCount} & Theorem~1.5(3), (14) & \leandecl{Mathoverflow303955.lean}{6791} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Ath20}
+C.~A. Athanasiadis, \emph{Binomial Eulerian polynomials for colored permutations}, J. Combin. Theory Ser. A \textbf{173} (2020), 105214. \url{https://doi.org/10.1016/j.jcta.2020.105214}
+
+\bibitem{BHRR99}
+T.~Br\"ustle, L.~Hille, C.~M. Ringel, and G.~R\"ohrle, \emph{The $\Delta$-filtered modules without self-extensions for the Auslander algebra of $k[T]/\langle T^n \rangle$}, Algebr. Represent. Theory \textbf{2} (1999), no.~3, 295--312. \url{https://doi.org/10.1023/A:1009999006899}
+
+\bibitem{CSV76}
+L.~Carlitz, R.~Scoville, and T.~Vaughan, \emph{Enumeration of pairs of permutations}, Discrete Math. \textbf{14} (1976), no.~3, 215--239. \url{https://doi.org/10.1016/0012-365X(76)90035-2}
+
+\bibitem{Cop18}
+Tom Copeland, \emph{Conjecture on tilting modules for an Auslander algebra}, MathOverflow question 303955, June 29, 2018. \url{https://mathoverflow.net/questions/303955}
+
+\bibitem{Deh07}
+P.~Dehornoy, \emph{Combinatorics of normal sequences of braids}, J. Combin. Theory Ser. A \textbf{114} (2007), no.~3, 389--409. \url{https://doi.org/10.1016/j.jcta.2006.06.004}
+
+\bibitem{DG17}
+F.~Digne and T.~Gobet, \emph{Dual braid monoids, Mikado braids and positivity in Hecke algebras}, Math. Z. \textbf{285} (2017), no.~1--2, 215--238. \url{https://doi.org/10.1007/s00209-016-1704-z}
+
+\bibitem{EM94}
+E.~A. Elrifai and H.~R. Morton, \emph{Algorithms for positive braids}, Quart. J. Math. Oxford Ser.~(2) \textbf{45} (1994), no.~4, 479--497. \url{https://doi.org/10.1093/qmath/45.4.479}
+
+\bibitem{Gar69}
+F.~A. Garside, \emph{The braid group and other groups}, Quart. J. Math. Oxford Ser.~(2) \textbf{20} (1969), no.~1, 235--254. \url{https://doi.org/10.1093/qmath/20.1.235}
+
+\bibitem{Geu22}
+Jan Geuenich, \emph{Tilting modules for the Auslander algebra of $K[x]/(x^n)$}, Comm. Algebra \textbf{50} (2022), no.~1, 82--95; preprint arXiv:1803.10707 (2018). \url{https://doi.org/10.1080/00927872.2021.1951748}
+
+\bibitem{HP19}
+L.~Hille and D.~Ploog, \emph{Exceptional sequences and spherical modules for the Auslander algebra of $k[x]/(x^t)$}, Pacific J. Math. \textbf{302} (2019), no.~2, 599--625. \url{https://doi.org/10.2140/pjm.2019.302.599}
+
+\bibitem{IZ20}
+O.~Iyama and X.~Zhang, \emph{Classifying $\tau$-tilting modules over the Auslander algebra of $K[x]/(x^n)$}, J. Math. Soc. Japan \textbf{72} (2020), no.~3, 731--764. \url{https://doi.org/10.2969/jmsj/75117511}
+
+\bibitem{PRW08}
+A.~Postnikov, V.~Reiner, and L.~Williams, \emph{Faces of generalized permutohedra}, Doc. Math. \textbf{13} (2008), 207--273. \url{https://doi.org/10.4171/dm/248}
+
+\bibitem{SW20}
+J.~Shareshian and M.~L. Wachs, \emph{Gamma-positivity of variations of Eulerian polynomials}, J. Comb. \textbf{11} (2020), no.~1, 1--33. \url{https://doi.org/10.4310/JOC.2020.v11.n1.a1}
+
+\bibitem{SZ12}
+H.~Shin and J.~Zeng, \emph{The symmetric and unimodal expansion of Eulerian polynomials via continued fractions}, European J. Combin. \textbf{33} (2012), no.~2, 111--127. \url{https://doi.org/10.1016/j.ejc.2011.08.005}
+
+\bibitem{Slo26}
+N.~J.~A. Sloane, \emph{The On-Line Encyclopedia of Integer Sequences}, entries A000275, A000522, and A046802. \url{https://oeis.org/A046802}
+
+\bibitem{Sol76}
+L.~Solomon, \emph{A Mackey formula in the group ring of a Coxeter group}, J. Algebra \textbf{41} (1976), no.~2, 255--264. \url{https://doi.org/10.1016/0021-8693(76)90182-4}
+
+\end{thebibliography}
+
+\end{document}
